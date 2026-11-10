@@ -84,22 +84,22 @@ body.has-rest main{ padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bo
 /* ---------- navegação ---------- */
 .tabbar{
   position:fixed; left:50%; bottom:0; transform:translateX(-50%); z-index:30;
-  width:min(100%,480px); display:grid; grid-template-columns:repeat(5,1fr);
-  padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+  width:min(100%,480px); display:grid; grid-template-columns:repeat(6,1fr);
+  padding:8px 6px calc(8px + env(safe-area-inset-bottom));
   background:var(--bg);
   background:color-mix(in srgb, var(--bg) 88%, transparent);
   -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px);
   border-top:1px solid var(--line);
 }
 .tabbar::before{
-  content:''; position:absolute; top:8px; left:10px; height:52px; width:calc((100% - 20px) / 5);
+  content:''; position:absolute; top:8px; left:6px; height:52px; width:calc((100% - 12px) / 6);
   border-radius:16px; background:var(--surface-3);
   transform:translateX(calc(var(--i, 0) * 100%));
   transition:transform .42s cubic-bezier(.3,1.25,.5,1);
 }
 .tab{
   position:relative; z-index:1; height:52px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
-  background:none; border:0; color:var(--faint); font:600 11px/1 var(--font); transition:color .25s;
+  background:none; border:0; color:var(--faint); font:600 10.5px/1 var(--font); transition:color .25s; padding:0;
 }
 .tab.active{ color:var(--text); }
 .tab-ic{ display:block; transition:transform .35s var(--ease); }
@@ -316,6 +316,11 @@ body.boot .hero-plate{ animation:plate-in 1.1s var(--ease) both; }
 }
 .cfg-name:focus{ border-bottom-color:var(--p); }
 .cfg-ex{ display:flex; align-items:center; gap:4px; margin-bottom:6px; padding:0 4px 0 14px; border-radius:12px; background:var(--surface-2); transition:box-shadow .2s; }
+.cfg-ex-wrap{ margin-bottom:8px; }
+.cfg-ex-wrap .cfg-ex{ margin-bottom:2px; }
+.cfg-ex .icon-btn{ width:34px; height:40px; flex:none; }
+.cfg-ex-last{ padding:0 14px 2px; font-size:12px; color:var(--faint); }
+.ex-last{ margin:-6px 0 10px; font-size:12.5px; color:var(--dim); }
 .cfg-ex:focus-within{ box-shadow:inset 0 0 0 1.5px var(--p); }
 .cfg-ex input{ flex:1; min-width:0; padding:11px 0; background:transparent; border:0; color:var(--text); font:500 15px var(--font); }
 .cfg-add{ display:flex; gap:8px; margin-top:8px; }
@@ -478,6 +483,45 @@ body.has-rest .toast{ bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) 
   *,*::before,*::after{ animation-duration:.01ms !important; animation-delay:0s !important; transition-duration:.01ms !important; transition-delay:0s !important; scroll-behavior:auto !important; }
 }
 
+/* ---------- cardio ---------- */
+.cd-desc{ display:flex; flex-direction:column; gap:4px; margin:14px 2px 6px; font-size:14px; line-height:1.45; color:var(--dim); }
+.cd-desc b{ color:var(--text); font-size:16px; }
+.cd-ic{ flex:none; width:44px; height:44px; border-radius:50%; display:grid; place-items:center; background:var(--surface-3); color:var(--gold); }
+.cd-ic.outdoor{ color:var(--ok, #7bd88f); }
+.cv-mode{ margin:14px 2px 0; font-size:14px; font-weight:600; color:var(--dim); text-transform:uppercase; letter-spacing:.08em; }
+.cv-clock{ font:700 88px/1 var(--display); letter-spacing:.01em; margin:6px 0 14px; font-variant-numeric:tabular-nums; }
+.cv-stats, .cd-stats{ display:grid; grid-template-columns:repeat(3,1fr); border-top:1px solid var(--line); border-bottom:1px solid var(--line); margin-bottom:16px; }
+.cd-stats{ grid-template-columns:1fr 1fr; margin:6px 0 14px; }
+.cv-stats > div, .cd-stats > div{ display:flex; flex-direction:column; gap:3px; padding:14px 0; }
+.cd-stats > div:nth-child(n+3){ border-top:1px solid var(--line); }
+.cv-stats b, .cd-stats b{ font:700 36px/1 var(--display); font-variant-numeric:tabular-nums; }
+.cv-stats span, .cd-stats span{ font-size:12.5px; color:var(--dim); }
+.cv-speed{ display:flex; align-items:center; gap:6px; margin-bottom:16px; }
+.cv-speed .btn{ min-height:52px; padding:0; flex:1; font-variant-numeric:tabular-nums; }
+.cv-speed-l{ flex:none; width:74px; text-align:center; font-size:12px; color:var(--dim); }
+.cv-actions{ display:flex; gap:10px; margin-top:6px; }
+.cv-actions .btn{ margin:0; }
+.cv-wake{ display:flex; align-items:center; gap:10px; margin:16px 2px 0; font-size:14px; color:var(--dim); }
+.cv-wake input{ width:20px; height:20px; accent-color:var(--gold); }
+.cv-geo{ margin:8px 2px 14px; font-size:13px; color:var(--dim); }
+.map{ position:relative; overflow:hidden; border-radius:18px; background:var(--surface-2); border:1px solid var(--line); margin:4px 0 12px; }
+.map-tiles{ position:absolute; inset:0; }
+.map-tiles img{ position:absolute; width:256px; height:256px; max-width:none; filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.7); }
+.map-route{ position:absolute; inset:0; }
+.route-casing{ fill:none; stroke:#0E151C; stroke-width:8; stroke-linecap:round; stroke-linejoin:round; opacity:.7; }
+.route-line{ fill:none; stroke:var(--gold); stroke-width:4.5; stroke-linecap:round; stroke-linejoin:round; }
+.route-start{ fill:#7bd88f; stroke:#0E151C; stroke-width:2.5; }
+.route-end{ fill:var(--gold); stroke:#0E151C; stroke-width:3; }
+.map-credit{ position:absolute; right:8px; bottom:6px; font-size:10px; color:#fff; background:rgba(0,0,0,.45); padding:1px 6px; border-radius:6px; }
+.map-empty{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:0 30px; text-align:center; font-size:13px; color:var(--dim); }
+.splits{ display:flex; flex-direction:column; gap:6px; margin:6px 0 14px; max-height:210px; overflow:auto; }
+.split{ display:grid; grid-template-columns:34px 1fr 52px; align-items:center; gap:10px; font-size:14px; font-variant-numeric:tabular-nums; }
+.split-k{ color:var(--dim); }
+.split-bar{ height:10px; border-radius:6px; background:var(--surface-3); overflow:hidden; }
+.split-bar i{ display:block; height:100%; border-radius:6px; background:var(--gold); }
+.split-p{ text-align:right; font-weight:600; }
+#screen-cardio .summary{ margin-top:30px; }
+
 </style>
 </head>
 <body>
@@ -497,6 +541,7 @@ body.has-rest .toast{ bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) 
     <section class="screen active" id="screen-home"></section>
     <section class="screen" id="screen-log"></section>
     <section class="screen" id="screen-calendar"></section>
+    <section class="screen" id="screen-cardio"></section>
     <section class="screen" id="screen-progress"></section>
     <section class="screen" id="screen-history"></section>
     <section class="screen" id="screen-config"></section>
@@ -505,6 +550,7 @@ body.has-rest .toast{ bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) 
   <nav class="tabbar" id="tabbar" aria-label="Navegação principal">
     <button class="tab active" type="button" data-nav="home" data-icon="home"><span class="tab-ic"></span>Início</button>
     <button class="tab" type="button" data-nav="calendar" data-icon="calendar"><span class="tab-ic"></span>Calendário</button>
+    <button class="tab" type="button" data-nav="cardio" data-icon="pulse"><span class="tab-ic"></span>Cardio</button>
     <button class="tab" type="button" data-nav="progress" data-icon="trend"><span class="tab-ic"></span>Evolução</button>
     <button class="tab" type="button" data-nav="history" data-icon="history"><span class="tab-ic"></span>Histórico</button>
     <button class="tab" type="button" data-nav="config" data-icon="settings"><span class="tab-ic"></span>Ajustes</button>
@@ -559,6 +605,9 @@ const ICONS = {
   home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/>',
   calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  pulse: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
+  route: '<circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8"/>',
+  pause: '<path d="M8 5.5v13M16 5.5v13"/>',
   scale: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 9.5a4 4 0 0 1 8 0"/><path d="M12 9.5l1.8-1.6"/>',
   history: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4.2h4.2"/><path d="M12 7.5V12l3 2"/>',
   settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
@@ -586,7 +635,7 @@ function icon(name, size, cls){
 
 // ---------- DADOS ----------
 function defaultData(){
-  return { days: [], sessions: [], schedule:[null,null,null,null,null,null,null], scheduleMode:'weekday', sequence:[], defaultRestSeconds: 90, bodyWeights: [], weighInEveryDays: 7, lockScreenTimer: true };
+  return { days: [], sessions: [], schedule:[null,null,null,null,null,null,null], scheduleMode:'weekday', sequence:[], defaultRestSeconds: 90, bodyWeights: [], weighInEveryDays: 7, lockScreenTimer: true, cardio: [] };
 }
 function load(){
   let d, changed = false;
@@ -605,6 +654,8 @@ function load(){
   d.bodyWeights = d.bodyWeights.filter(b => b && isFinite(parseFloat(b.kg)) && b.date);
   if(typeof d.weighInEveryDays !== 'number') d.weighInEveryDays = 7; // 0 = sem lembrete
   if(typeof d.lockScreenTimer !== 'boolean') d.lockScreenTimer = true;
+  if(!Array.isArray(d.cardio)) d.cardio = [];
+  d.cardio = d.cardio.filter(c => c && c.date && c.distanceKm > 0 && c.durationSeconds > 0);
 
   // cada dia de treino ganha uma cor de anilha estável (só uma vez)
   const used = new Set(d.days.filter(x => typeof x.plate === 'number').map(x => x.plate % PLATES.length));
@@ -632,7 +683,7 @@ let currentNav = "home";
 let logState = null; // { dayId, startedAt, entries: [{exerciseId, sets:[{weight,reps}]}] }
 let calState = { year: new Date().getFullYear(), month: new Date().getMonth() };
 
-let ui = { exId: null, metric: 'load', period: 90, view: 'lifts' };
+let ui = { exId: null, metric: 'load', period: 90, view: 'lifts', cardioMode: 'treadmill', cardioSpeed: 8, cardioWake: true };
 try{ Object.assign(ui, JSON.parse(localStorage.getItem(UI_KEY) || '{}')); }catch(e){}
 function saveUI(){ try{ localStorage.setItem(UI_KEY, JSON.stringify(ui)); }catch(e){} }
 
@@ -752,6 +803,14 @@ function lastEntryForExercise(exerciseId){
   return null;
 }
 
+function lastDoneText(exerciseId){
+  const info = lastEntryForExercise(exerciseId);
+  if(!info) return null;
+  const ds = daysSince(info.session.date);
+  const when = ds === 0 ? 'hoje' : ds === 1 ? 'ontem' : `há ${ds} dias`;
+  return { when, ds, date: info.session.date, text: `Última vez: ${when} (${fmtDayShort(info.session.date)})` };
+}
+
 // ---------- CONTADOR DE VEZES ----------
 function timesDone(dayId){ return data.sessions.filter(s => s.dayId === dayId).length; }
 function timesText(n){ return n === 0 ? 'ainda não feito' : n === 1 ? 'feito 1 vez' : `feito ${n} vezes`; }
@@ -823,7 +882,11 @@ function getScheduledDayId(dateObj){
       const pos = data.sequence.findIndex(id => id === lastSession.dayId);
       startIdx = pos === -1 ? 0 : (pos + 1) % data.sequence.length;
     }
-    const offsetDays = Math.round((d - today) / 86400000);
+    // o "próximo treino" (startIdx) cai hoje; se hoje já tem treino feito, ele cai amanhã
+    const doneToday = sessionsOnDate(today).length > 0;
+    if(doneToday && d.getTime() === today.getTime()) return lastSession ? lastSession.dayId : null;
+    const first = new Date(today); if(doneToday) first.setDate(first.getDate() + 1);
+    const offsetDays = Math.round((d - first) / 86400000);
     const idx = (startIdx + offsetDays) % data.sequence.length;
     return data.sequence[idx];
   }
@@ -916,9 +979,9 @@ function syncRestToSW(){
   if(restTimer.running) swPost({ type: 'rest-schedule', endTime: restTimer.endTime });
   else swPost({ type: 'rest-cancel' });
 }
-let keepAudio = null, keepUntil = 0, lastMediaKey = '';
+let keepAudio = null, keepUntil = 0, lastMediaKey = '', keepStatus = 'parado';
 function keepAliveUrl(){
-  const rate = 8000, n = rate * 2, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const rate = 8000, n = rate * 30, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
   const wr = (o, s) => { for(let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
   wr(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); wr(8, 'WAVE'); wr(12, 'fmt ');
   v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
@@ -929,18 +992,25 @@ function keepAliveUrl(){
 }
 // o áudio fica ligado durante o descanso e, se a opção estiver ativa, durante todo o treino
 function keepAliveWanted(){
-  return !!(restTimer.running || Date.now() < keepUntil || (logState && data.lockScreenTimer !== false));
+  return !!(restTimer.running || Date.now() < keepUntil || ((logState || cardio) && data.lockScreenTimer !== false));
 }
 function startKeepAlive(){
   try{
     if(!keepAudio){
-      keepAudio = new Audio(keepAliveUrl()); keepAudio.loop = true;
+      keepAudio = new Audio(keepAliveUrl()); keepAudio.loop = true; keepAudio.preload = 'auto';
+      keepAudio.setAttribute('playsinline', ''); keepAudio.style.display = 'none';
+      try{ document.body.appendChild(keepAudio); }catch(e){}
+      // se o sistema pausar (outro app tocou áudio, por exemplo), retoma enquanto o treino durar
+      keepAudio.addEventListener('pause', () => { if(keepAliveWanted()) setTimeout(() => { if(keepAudio.paused && keepAliveWanted()) startKeepAlive(); }, 400); });
       if('mediaSession' in navigator){
         // tocar/pausar no controle da tela de bloqueio não derruba o cronômetro
         ['play', 'pause'].forEach(a => { try{ navigator.mediaSession.setActionHandler(a, () => { try{ keepAudio.play(); }catch(e){} }); }catch(e){} });
       }
     }
-    if(keepAudio.paused){ const p = keepAudio.play(); if(p && p.catch) p.catch(() => {}); }
+    if(keepAudio.paused){
+      const p = keepAudio.play();
+      if(p && p.then) p.then(() => { keepStatus = 'tocando'; updateLockScreen(true); }).catch(err => { keepStatus = 'bloqueado (' + (err && err.name || 'erro') + ')'; });
+    }
   }catch(e){}
 }
 function stopKeepAlive(){
@@ -948,9 +1018,10 @@ function stopKeepAlive(){
   try{
     if(keepAudio && !keepAudio.paused) keepAudio.pause();
     if('mediaSession' in navigator){ navigator.mediaSession.metadata = null; }
-    lastMediaKey = '';
+    lastMediaKey = ''; keepStatus = 'parado';
   }catch(e){}
 }
+function keepAliveStatus(){ return keepStatus; }
 function syncKeepAlive(){ if(keepAliveWanted()) startKeepAlive(); else stopKeepAlive(); }
 
 // texto do controle de mídia na tela de bloqueio (só atualiza com a tela apagada/app em segundo plano)
@@ -960,22 +1031,33 @@ function updateLockScreen(force){
     if(!document.hidden && !force) return;
     const day = logState ? dayById(logState.dayId) : null;
     let title, artist;
-    if(restTimer.running){
+    if(cardio){
+      const sec = cardioElapsed(), km = cardio.distM / 1000;
+      title = (cardio.mode === 'outdoor' ? 'Corrida ' : 'Esteira ') + fmtElapsed(sec) + (cardio.runSince ? '' : ' (pausado)');
+      artist = `${fmtKm(km)} km · ${fmtPace(cardioPace(sec, km))} min/km`;
+    } else if(restTimer.running){
       title = 'Descanso ' + fmtClock(Math.max(0, (restTimer.endTime - Date.now()) / 1000));
       artist = day && logState.startedAt ? `${splitName(day.name).main} · treino ${fmtElapsed((Date.now() - logState.startedAt) / 1000)}` : 'Registro de Treino';
     } else if(logState && logState.startedAt){
       title = 'Treino ' + fmtElapsed((Date.now() - logState.startedAt) / 1000);
       artist = day ? day.name : 'Registro de Treino';
+    } else if(Date.now() < keepUntil){
+      title = 'Teste do cronômetro'; artist = 'Registro de Treino';
     } else return;
     const key = title + '|' + artist;
     if(key === lastMediaKey) return;
     lastMediaKey = key;
     navigator.mediaSession.metadata = new MediaMetadata({ title, artist, album: 'Registro de Treino', artwork: [{ src: './icon-192.png', sizes: '192x192', type: 'image/png' }, { src: './icon-512.png', sizes: '512x512', type: 'image/png' }] });
     navigator.mediaSession.playbackState = 'playing';
+    // posição = tempo de treino; o Android avança sozinho, mesmo com o JavaScript pausado
+    if(logState && logState.startedAt && navigator.mediaSession.setPositionState){
+      const el = Math.max(0, (Date.now() - logState.startedAt) / 1000);
+      try{ navigator.mediaSession.setPositionState({ duration: Math.max(4 * 3600, el + 3600), position: el, playbackRate: 1 }); }catch(e){}
+    }
   }catch(e){}
 }
 // o navegador só libera o áudio depois de um toque na página
-document.addEventListener('pointerdown', () => { syncKeepAlive(); }, { passive: true });
+['click', 'pointerup', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, () => { syncKeepAlive(); }, { passive: true }));
 
 function startRestTimer(seconds){
   ensureNotificationPermission();
@@ -1071,6 +1153,7 @@ setInterval(() => {
     else renderRestBar();
   }
   renderWorkoutTimer();
+  if(cardio) updateCardioLive();
   syncKeepAlive();
   updateLockScreen();
   checkStaleWorkout();
@@ -1078,6 +1161,7 @@ setInterval(() => {
 
 document.addEventListener('visibilitychange', () => {
   if(document.hidden){ updateLockScreen(true); return; }
+  if(cardio){ requestWake(); updateCardioLive(true); }
   if(restTimer.running && Date.now() >= restTimer.endTime) onRestTimerEnd();
   checkStaleWorkout();
 });
@@ -1195,8 +1279,8 @@ function askStaleDetails(){
 }
 
 // ---------- NAVEGAÇÃO ----------
-const NAV_ORDER = ['home','calendar','progress','history','config'];
-const NAV_TITLES = { home:'Meus treinos', calendar:'Calendário', progress:'Evolução', history:'Histórico', config:'Ajustes' };
+const NAV_ORDER = ['home','calendar','cardio','progress','history','config'];
+const NAV_TITLES = { home:'Meus treinos', calendar:'Calendário', cardio:'Cardio', progress:'Evolução', history:'Histórico', config:'Ajustes' };
 
 function enterAnim(node, dir){
   if(!node || !node.animate || reducedMotion()) return;
@@ -1247,6 +1331,7 @@ function setNav(name, opts){
   if(name === 'log') renderLog();
   else if(name === 'home') renderHome();
   else if(name === 'calendar') renderCalendar();
+  else if(name === 'cardio') renderCardio();
   else if(name === 'progress') renderProgress();
   else if(name === 'history') renderHistory();
   else if(name === 'config') renderConfig();
@@ -1411,6 +1496,18 @@ function renderHome(){
     if(startBtn) startBtn.onclick = () => startLog(heroDay.id);
   }
 
+  if(cardio){
+    const cn = el('button', 'nudge');
+    cn.type = 'button';
+    const ck = cardio.distM / 1000;
+    cn.innerHTML = `<span class="ins-ic">${icon('pulse', 22)}</span>
+      <span class="row-main"><span class="row-t">${esc(cardioModeName(cardio.mode))} em andamento</span>
+      <span class="row-s">${esc(fmtElapsed(cardioElapsed()))} · ${esc(fmtKm(ck))} km</span></span>
+      <span class="nudge-go">${icon('play', 18)}</span>`;
+    cn.onclick = () => setNav('cardio');
+    root.appendChild(cn);
+  }
+
   const due = weighInDue();
   if(due){
     const nudge = el('button', 'nudge');
@@ -1490,6 +1587,7 @@ function renderLog(){
 
     block.innerHTML = `<div class="ex-head"><h3 class="ex-name">${esc(ex.name)}</h3>
       <span class="ex-best">${bestLoad ? `Melhor: ${fmtNum(bestLoad)} kg` : (series.length ? '' : 'Primeira vez')}</span></div>
+      ${(() => { const ld = lastDoneText(ex.id); return ld ? `<div class="ex-last">${esc(ld.text)}</div>` : ''; })()}
       <div class="sets-head"><span>Série</span><span>Anterior</span><span>kg</span><span>Reps</span><span></span></div>`;
 
     const setsWrap = el('div', 'sets');
@@ -1843,6 +1941,33 @@ function dayOptions(selected, emptyLabel){
   return `<option value="">${esc(emptyLabel)}</option>` + data.days.map(d => `<option value="${esc(d.id)}"${d.id === selected ? ' selected' : ''}>${esc(d.name)}</option>`).join('');
 }
 
+// Renomear exercício: pergunta se o histórico deve ser zerado.
+function exerciseHistoryCount(exId){
+  return data.sessions.reduce((n, s) => n + (s.entries.some(e => e.exerciseId === exId) ? 1 : 0), 0);
+}
+function askRenameHistory(day, ex, oldName){
+  const n = exerciseHistoryCount(ex.id);
+  if(n === 0){ save(); renderConfig(); return; } // sem histórico: só renomeia
+  showModal(`
+    <h3>Você renomeou o exercício</h3>
+    <p class="sheet-text"><b>${esc(oldName)}</b> → <b>${esc(ex.name)}</b></p>
+    <p class="sheet-text">Existem registros anteriores em ${n} ${pluralize(n, 'treino', 'treinos')}. Se for só uma correção de nome, mantenha o histórico. Se for outro exercício, zere o histórico para as cargas e os gráficos começarem do zero.</p>
+    <button class="btn primary block" id="rnKeep">Manter histórico</button>
+    <button class="btn ghost danger block" id="rnReset">Zerar histórico</button>
+    <button class="btn ghost block" id="rnUndo">Voltar ao nome anterior</button>
+  `, (m) => {
+    m.querySelector('#rnKeep').onclick = () => { save(); closeModal(); renderConfig(); toast('Nome alterado, histórico mantido'); };
+    m.querySelector('#rnUndo').onclick = () => { ex.name = oldName; save(); closeModal(); renderConfig(); };
+    m.querySelector('#rnReset').onclick = () => {
+      const backup = JSON.stringify(data.sessions);
+      data.sessions.forEach(s => { s.entries = s.entries.filter(e => e.exerciseId !== ex.id); });
+      if(logState){ const le = logState.entries.find(e => e.exerciseId === ex.id); if(le){ le.sets = [newSet(ex.id, 0, [])]; saveDraft(); } }
+      save(); closeModal(); renderConfig();
+      toast('Histórico zerado', { duration: 9000, action: { label: 'Desfazer', fn: () => { data.sessions = JSON.parse(backup); save(); renderConfig(); toast('Histórico restaurado'); } } });
+    };
+  }, { lock: true });
+}
+
 function renderConfig(){
   const root = $('#screen-config');
   root.innerHTML = '';
@@ -1882,21 +2007,47 @@ function renderConfig(){
     head.appendChild(delDayBtn);
     g.appendChild(head);
 
-    day.exercises.forEach(ex => {
+    day.exercises.forEach((ex, exIdx) => {
+      const wrapEx = el('div', 'cfg-ex-wrap');
       const row = el('div', 'cfg-ex');
       const input = el('input');
       input.type = 'text';
       input.value = ex.name;
       input.setAttribute('aria-label', 'Nome do exercício');
+      let committed = ex.name; // nome salvo; serve para detectar renomeação
       input.oninput = () => { ex.name = input.value; };
-      input.onblur = () => { if(ex.name.trim() === '') ex.name = 'Exercício'; save(); };
+      input.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); input.blur(); } });
+      input.onblur = () => {
+        if(ex.name.trim() === '') ex.name = 'Exercício';
+        ex.name = ex.name.trim();
+        if(ex.name !== committed) askRenameHistory(day, ex, committed);
+        else { save(); }
+      };
       row.appendChild(input);
+      const mv = (dir) => {
+        const j = exIdx + dir;
+        if(j < 0 || j >= day.exercises.length) return;
+        const arr = day.exercises; [arr[exIdx], arr[j]] = [arr[j], arr[exIdx]];
+        save(); renderConfig();
+        // anima o item que acabou de mudar de lugar
+        const moved = document.querySelectorAll(`#screen-config [data-ex="${ex.id}"]`)[0];
+        if(moved && moved.animate && !reducedMotion()) moved.animate([{ transform: `translateY(${-dir * 44}px)`, opacity: .6 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      };
+      const upB = el('button', 'icon-btn', icon('up', 18)); upB.type = 'button'; upB.disabled = exIdx === 0;
+      upB.setAttribute('aria-label', 'Mover para cima'); upB.onclick = () => mv(-1);
+      const dnB = el('button', 'icon-btn', icon('down', 18)); dnB.type = 'button'; dnB.disabled = exIdx === day.exercises.length - 1;
+      dnB.setAttribute('aria-label', 'Mover para baixo'); dnB.onclick = () => mv(1);
+      row.appendChild(upB); row.appendChild(dnB);
+      wrapEx.dataset.ex = ex.id;
       const rm = el('button', 'icon-btn', icon('close', 18));
       rm.type = 'button';
       rm.setAttribute('aria-label', 'Remover exercício');
       rm.onclick = () => { day.exercises = day.exercises.filter(e => e.id !== ex.id); save(); renderConfig(); };
       row.appendChild(rm);
-      g.appendChild(row);
+      wrapEx.appendChild(row);
+      const ld = lastDoneText(ex.id);
+      wrapEx.appendChild(el('div', 'cfg-ex-last', ld ? esc(ld.text) : 'Ainda não registrado'));
+      g.appendChild(wrapEx);
     });
 
     const addRow = el('div', 'cfg-add');
@@ -2014,6 +2165,23 @@ function renderConfig(){
     // --- Tela bloqueada ---
     const lock = cfgSection('Tela bloqueada', 'Mostra o cronômetro do treino e do descanso no controle de mídia da tela de bloqueio. Usa um áudio inaudível durante o treino, o que gasta um pouco mais de bateria.');
     lock.appendChild(segmented([[true, 'Ligado'], [false, 'Desligado']], data.lockScreenTimer !== false, v => { data.lockScreenTimer = v; save(); syncKeepAlive(); }, 'Cronômetro na tela de bloqueio'));
+    const stat = el('p', 'notif-note', '');
+    const testBtn = el('button', 'btn ghost block', 'Testar agora');
+    testBtn.type = 'button';
+    testBtn.onclick = () => {
+      startKeepAlive(); // dentro do toque, o navegador libera o áudio
+      setTimeout(() => {
+        updateLockScreen(true);
+        stat.textContent = keepAliveStatus() === 'tocando'
+          ? 'Áudio ativo. Bloqueie a tela: o controle de mídia com o cronômetro deve aparecer em alguns segundos.'
+          : 'Áudio: ' + keepAliveStatus() + '. Toque em "Testar agora" de novo.';
+        // fora de um treino, para o teste depois de 40 s
+        setTimeout(() => { if(!keepAliveWanted()) stopKeepAlive(); }, 40000);
+      }, 700);
+      keepUntil = Date.now() + 40000;
+    };
+    stat.textContent = 'Toque em "Testar agora" e bloqueie a tela para conferir.';
+    lock.appendChild(testBtn); lock.appendChild(stat);
     root.appendChild(lock);
 
     // --- Peso corporal ---
@@ -2679,7 +2847,440 @@ function renderLifts(root){
   root.appendChild(freqSec);
 }
 
-const APP_VERSION = '6.2.0';
+// ---------- CARDIO: esteira e corrida ao ar livre ----------
+const CARDIO_KEY = 'workoutTrackerCardio_v1';
+let cardio = null;                 // sessão de cardio em andamento
+let cardioWatch = null, cardioWake = null, cardioGeo = '', cardioMapAt = 0, cardioSaveAt = 0;
+
+function loadCardioActive(){
+  try{
+    const raw = localStorage.getItem(CARDIO_KEY);
+    if(raw){ const c = JSON.parse(raw); if(c && c.mode && c.startedAt) return c; }
+  }catch(e){}
+  return null;
+}
+function saveCardioActive(){
+  try{ if(cardio) localStorage.setItem(CARDIO_KEY, JSON.stringify(cardio)); else localStorage.removeItem(CARDIO_KEY); }catch(e){}
+}
+
+// ---------- formatação ----------
+function fmtKm(km){ return (km || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function fmtPace(secPerKm){
+  if(!isFinite(secPerKm) || secPerKm <= 0 || secPerKm > 3600) return '–';
+  const s = Math.round(secPerKm);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+function cardioPace(sec, km){ return km > 0.02 ? sec / km : NaN; }
+function cardioModeName(m){ return m === 'outdoor' ? 'Corrida ao ar livre' : 'Esteira'; }
+
+// ---------- cálculo ao vivo ----------
+function cardioAdvance(){
+  if(!cardio || !cardio.runSince) return;
+  const now = Date.now();
+  const dt = (now - cardio.lastTick) / 1000;
+  cardio.lastTick = now;
+  if(cardio.mode === 'treadmill' && dt > 0 && dt < 6 * 3600) cardio.distM += cardio.speed / 3.6 * dt;
+}
+function cardioElapsed(){
+  if(!cardio) return 0;
+  return (cardio.accMs + (cardio.runSince ? Date.now() - cardio.runSince : 0)) / 1000;
+}
+// velocidade atual (km/h): esteira = a configurada; ao ar livre = últimos ~20 s
+function cardioSpeedNow(){
+  if(!cardio) return 0;
+  if(cardio.mode === 'treadmill') return cardio.runSince ? cardio.speed : 0;
+  if(!cardio.runSince) return 0;
+  const t = cardioElapsed(), r = cardio.route;
+  if(r.length < 2) return 0;
+  const last = r[r.length - 1];
+  if(t - last[2] > 15) return 0; // sem sinal recente
+  let i = r.length - 2;
+  while(i > 0 && last[2] - r[i][2] < 20) i--;
+  const dt = last[2] - r[i][2];
+  return dt > 0 ? (last[3] - r[i][3]) / dt * 3.6 : 0;
+}
+
+function haversine(lat1, lon1, lat2, lon2){
+  const R = 6371000, rad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+// ---------- GPS ----------
+function startGeo(){
+  if(cardioWatch !== null) return;
+  if(!navigator.geolocation){ cardioGeo = 'indisponível neste aparelho'; return; }
+  cardioGeo = 'procurando sinal…';
+  try{
+    cardioWatch = navigator.geolocation.watchPosition(onGeo, onGeoErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+  }catch(e){ cardioGeo = 'indisponível'; }
+}
+function stopGeo(){
+  try{ if(cardioWatch !== null && navigator.geolocation) navigator.geolocation.clearWatch(cardioWatch); }catch(e){}
+  cardioWatch = null;
+}
+function onGeoErr(err){
+  cardioGeo = err && err.code === 1 ? 'permissão negada: libere a localização do site no Chrome' : 'sem sinal de GPS';
+  updateCardioLive();
+}
+function onGeo(pos){
+  if(!cardio || cardio.mode !== 'outdoor') return;
+  const c = pos.coords, acc = c.accuracy || 99;
+  cardioGeo = acc <= 20 ? `sinal bom (±${Math.round(acc)} m)` : acc <= 40 ? `sinal médio (±${Math.round(acc)} m)` : `sinal fraco (±${Math.round(acc)} m)`;
+  if(!cardio.runSince || acc > 40){ updateCardioLive(); return; }
+  const t = cardioElapsed(), lat = c.latitude, lon = c.longitude, p = cardio.lastFix;
+  const push = () => cardio.route.push([Math.round(lat * 1e5) / 1e5, Math.round(lon * 1e5) / 1e5, Math.round(t), Math.round(cardio.distM)]);
+  if(!p){
+    cardio.lastFix = { lat, lon, t };
+    push();
+  } else {
+    const d = haversine(p.lat, p.lon, lat, lon), dt = Math.max(0.5, t - p.t);
+    // ignora tremida parada e saltos impossíveis (> 43 km/h)
+    if(d >= Math.max(3, acc * 0.25) && d / dt <= 12){
+      cardio.distM += d;
+      cardio.lastFix = { lat, lon, t };
+      push();
+    }
+  }
+  if(Date.now() - cardioSaveAt > 5000){ cardioSaveAt = Date.now(); saveCardioActive(); }
+  updateCardioLive();
+}
+
+// ---------- tela ligada ----------
+async function requestWake(){
+  try{
+    if(cardio && ui.cardioWake !== false && 'wakeLock' in navigator && !cardioWake){
+      cardioWake = await navigator.wakeLock.request('screen');
+      cardioWake.addEventListener('release', () => { cardioWake = null; });
+    }
+  }catch(e){}
+}
+function releaseWake(){ try{ if(cardioWake) cardioWake.release(); }catch(e){} cardioWake = null; }
+
+// ---------- controle da sessão ----------
+function startCardio(mode){
+  const now = Date.now();
+  cardio = { id: uid(), mode, startedAt: now, accMs: 0, runSince: now, lastTick: now,
+    speed: mode === 'treadmill' ? (ui.cardioSpeed || 8) : 0, distM: 0, route: [], lastFix: null };
+  saveCardioActive();
+  if(mode === 'outdoor') startGeo();
+  requestWake();
+  syncKeepAlive();
+  renderCardio();
+}
+function pauseCardio(){
+  if(!cardio || !cardio.runSince) return;
+  cardioAdvance();
+  cardio.accMs += Date.now() - cardio.runSince;
+  cardio.runSince = null;
+  saveCardioActive();
+}
+function resumeCardio(){
+  if(!cardio || cardio.runSince) return;
+  const now = Date.now();
+  cardio.runSince = now; cardio.lastTick = now; cardio.lastFix = null;
+  saveCardioActive();
+}
+function endCardioState(){
+  stopGeo(); releaseWake();
+  cardio = null; cardioGeo = '';
+  saveCardioActive();
+  syncKeepAlive();
+}
+// retoma depois de reabrir o app
+function restoreCardio(){
+  const c = loadCardioActive();
+  if(!c) return;
+  cardio = c;
+  if(cardio.runSince) cardio.lastFix = null;
+  if(cardio.mode === 'outdoor') startGeo();
+  requestWake();
+}
+
+function simplifyRoute(route){
+  if(route.length <= 1200) return route;
+  const step = Math.ceil(route.length / 1200);
+  const out = route.filter((_, i) => i % step === 0);
+  if(out[out.length - 1] !== route[route.length - 1]) out.push(route[route.length - 1]);
+  return out;
+}
+
+function finishCardio(){
+  if(!cardio) return;
+  pauseCardio();
+  const sec = Math.round(cardioElapsed());
+  const kmCalc = cardio.distM / 1000;
+  const isTread = cardio.mode === 'treadmill';
+  showModal(`
+    <h3>Finalizar ${isTread ? 'esteira' : 'corrida'}</h3>
+    <p class="sheet-text">Tempo: <b>${esc(fmtElapsed(sec))}</b></p>
+    <div class="lbl">${isTread ? 'Distância no visor da esteira (km)' : 'Distância (km)'}</div>
+    <input class="field" type="number" id="cdKm" inputmode="decimal" step="0.01" value="${kmCalc > 0 ? kmCalc.toFixed(2) : ''}" placeholder="Ex.: 5,00" aria-label="Distância em quilômetros">
+    <p class="hint" id="cdPace"></p>
+    <div class="form-err" id="cdErr" role="alert"></div>
+    <button class="btn primary block" id="cdSave">Salvar</button>
+    <button class="btn ghost block" id="cdBack">Continuar treinando</button>
+    <button class="btn ghost danger block" id="cdDiscard">Descartar</button>
+  `, (m) => {
+    const kmIn = m.querySelector('#cdKm'), paceEl = m.querySelector('#cdPace'), err = m.querySelector('#cdErr');
+    const upd = () => { const km = num(kmIn.value); paceEl.textContent = km > 0 ? `Ritmo médio: ${fmtPace(sec / km)} min/km · ${fmtNum(km / (sec / 3600))} km/h` : ''; };
+    kmIn.oninput = upd; upd();
+    m.querySelector('#cdBack').onclick = () => { closeModal(); resumeCardio(); renderCardio(); };
+    m.querySelector('#cdDiscard').onclick = () => {
+      if(!confirm('Descartar esta sessão de cardio? Os dados não serão salvos.')) return;
+      endCardioState(); closeModal(); renderCardio(); toast('Sessão descartada');
+    };
+    m.querySelector('#cdSave').onclick = () => {
+      const km = num(kmIn.value);
+      if(!(km > 0 && km < 400)){ err.textContent = 'Informe a distância percorrida.'; return; }
+      if(sec < 10){ err.textContent = 'Sessão curta demais para salvar.'; return; }
+      const rec = { id: cardio.id, mode: cardio.mode, date: new Date(cardio.startedAt).toISOString(), durationSeconds: sec, distanceKm: Math.round(km * 1000) / 1000 };
+      if(cardio.mode === 'outdoor' && cardio.route.length > 1) rec.route = simplifyRoute(cardio.route);
+      data.cardio.push(rec);
+      save();
+      endCardioState();
+      closeModal();
+      renderCardio();
+      setTimeout(() => openCardioDetail(rec, true), 320);
+    };
+  }, { lock: true });
+}
+
+// ---------- mapa (OpenStreetMap + traçado) ----------
+function mercator(lat, lon, z){
+  const n = 256 * Math.pow(2, z), s = Math.sin(lat * Math.PI / 180);
+  return [(lon + 180) / 360 * n, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n];
+}
+// follow: acompanha a última posição (ao vivo). Sem follow: enquadra a rota inteira.
+function drawRouteMap(host, route, opts){
+  opts = opts || {};
+  const w = host.clientWidth || 340, h = opts.height || 240;
+  host.style.height = h + 'px';
+  host.innerHTML = '';
+  const pts = route.map(p => [p[0], p[1]]);
+  if(pts.length === 0){
+    host.innerHTML = `<div class="map-empty">${icon('pulse', 26)}<span>${esc(opts.empty || 'A rota aparece aqui quando o GPS pegar sinal.')}</span></div>`;
+    return;
+  }
+  let z = 16, cx, cy;
+  if(opts.follow || pts.length === 1){
+    const last = pts[pts.length - 1];
+    [cx, cy] = mercator(last[0], last[1], z);
+  } else {
+    for(z = 17; z > 3; z--){
+      const xs = [], ys = [];
+      pts.forEach(p => { const m = mercator(p[0], p[1], z); xs.push(m[0]); ys.push(m[1]); });
+      if(Math.max(...xs) - Math.min(...xs) <= w - 56 && Math.max(...ys) - Math.min(...ys) <= h - 56){
+        cx = (Math.max(...xs) + Math.min(...xs)) / 2; cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+        break;
+      }
+    }
+    if(cx === undefined){ z = 3; const m = mercator(pts[0][0], pts[0][1], z); cx = m[0]; cy = m[1]; }
+  }
+  const ox = cx - w / 2, oy = cy - h / 2, nTiles = Math.pow(2, z);
+  const tiles = el('div', 'map-tiles');
+  for(let tx = Math.floor(ox / 256); tx <= Math.floor((ox + w) / 256); tx++){
+    for(let ty = Math.floor(oy / 256); ty <= Math.floor((oy + h) / 256); ty++){
+      if(ty < 0 || ty >= nTiles) continue;
+      const img = new Image();
+      img.alt = ''; img.decoding = 'async'; img.draggable = false;
+      img.style.left = (tx * 256 - ox) + 'px'; img.style.top = (ty * 256 - oy) + 'px';
+      img.onerror = () => { img.style.display = 'none'; };
+      img.src = `https://tile.openstreetmap.org/${z}/${((tx % nTiles) + nTiles) % nTiles}/${ty}.png`;
+      tiles.appendChild(img);
+    }
+  }
+  host.appendChild(tiles);
+  const px = pts.map(p => { const m = mercator(p[0], p[1], z); return [m[0] - ox, m[1] - oy]; });
+  const d = px.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const a = px[0], b = px[px.length - 1];
+  const svg = `<svg class="map-route" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">
+    ${px.length > 1 ? `<polyline points="${d}" class="route-casing"/><polyline points="${d}" class="route-line"/>` : ''}
+    <circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="6" class="route-start"/>
+    <circle cx="${b[0].toFixed(1)}" cy="${b[1].toFixed(1)}" r="7" class="route-end"/></svg>`;
+  host.insertAdjacentHTML('beforeend', svg);
+  host.insertAdjacentHTML('beforeend', '<span class="map-credit">© OpenStreetMap</span>');
+}
+
+// parciais por km (corrida ao ar livre)
+function cardioSplits(route){
+  const out = [];
+  if(!route || route.length < 2) return out;
+  let k = 1, prevT = 0;
+  for(let i = 1; i < route.length; i++){
+    const [, , t0, d0] = route[i - 1], [, , t1, d1] = route[i];
+    while(d1 >= k * 1000 && d1 > d0){
+      const t = t0 + (k * 1000 - d0) / (d1 - d0) * (t1 - t0);
+      out.push({ label: String(k), sec: t - prevT, pace: t - prevT });
+      prevT = t; k++;
+    }
+  }
+  const last = route[route.length - 1], rem = last[3] - (k - 1) * 1000;
+  if(rem >= 80){ const sec = last[2] - prevT; out.push({ label: `${k - 1}+`, sec, pace: sec / (rem / 1000), partial: true, km: rem / 1000 }); }
+  return out;
+}
+
+// ---------- detalhe de uma sessão ----------
+function openCardioDetail(s, justSaved){
+  const km = s.distanceKm, sec = s.durationSeconds;
+  const pace = sec / km, speed = km / (sec / 3600);
+  const d = new Date(s.date);
+  const dateTxt = `${fmtDayLong(s.date)} às ${fmtTimeOfDay(d.getTime())}`;
+  const splits = cardioSplits(s.route);
+  const fastest = splits.length ? Math.min(...splits.filter(x => !x.partial).map(x => x.pace)) : NaN;
+  const slowest = splits.length ? Math.max(...splits.map(x => x.pace)) : NaN;
+  showModal(`
+    <h3>${justSaved ? 'Sessão salva' : esc(cardioModeName(s.mode))}</h3>
+    <p class="sheet-text">${esc(cardioModeName(s.mode))} · ${esc(dateTxt)}</p>
+    <div class="cd-stats">
+      <div><b>${esc(fmtKm(km))}</b><span>km</span></div>
+      <div><b>${esc(fmtElapsed(sec))}</b><span>tempo</span></div>
+      <div><b>${esc(fmtPace(pace))}</b><span>ritmo médio (min/km)</span></div>
+      <div><b>${esc(fmtNum(speed))}</b><span>km/h médio</span></div>
+    </div>
+    ${s.route && s.route.length > 1 ? '<div class="map" id="cdMap"></div>' : ''}
+    ${splits.length ? `<div class="lbl">Parciais por km</div><div class="splits">${splits.map(x => {
+      const span = (slowest - fastest) || 1;
+      const wpct = x.partial ? 40 : 40 + 60 * (1 - (x.pace - fastest) / span);
+      return `<div class="split"><span class="split-k">${esc(x.label)}</span><span class="split-bar"><i style="width:${Math.max(18, Math.min(100, wpct)).toFixed(0)}%"></i></span><span class="split-p">${esc(fmtPace(x.pace))}</span></div>`;
+    }).join('')}</div>` : ''}
+    <button class="btn ghost danger block" id="cdDel">Excluir sessão</button>
+    <button class="btn primary block" id="cdOk">Fechar</button>
+  `, (m) => {
+    const host = m.querySelector('#cdMap');
+    if(host) setTimeout(() => drawRouteMap(host, s.route, { height: 240 }), 60);
+    m.querySelector('#cdOk').onclick = closeModal;
+    m.querySelector('#cdDel').onclick = () => {
+      const snapshot = JSON.stringify(data.cardio);
+      data.cardio = data.cardio.filter(x => x.id !== s.id);
+      save(); closeModal(); if(currentNav === 'cardio') renderCardio();
+      toast('Sessão excluída', { duration: 8000, action: { label: 'Desfazer', fn: () => { data.cardio = JSON.parse(snapshot); save(); if(currentNav === 'cardio') renderCardio(); } } });
+    };
+  });
+}
+
+// ---------- tela ----------
+function renderCardio(){
+  const root = $('#screen-cardio');
+  if(!root) return;
+  if(currentNav !== 'cardio') return;
+  root.innerHTML = '';
+  if(cardio){ renderCardioLive(root); return; }
+
+  root.appendChild(segmented([['treadmill', 'Esteira'], ['outdoor', 'Ao ar livre']], ui.cardioMode, v => { ui.cardioMode = v; saveUI(); desc.innerHTML = descHtml(); }, 'Modalidade'));
+  const descHtml = () => ui.cardioMode === 'outdoor'
+    ? `<b>Corrida ao ar livre</b><span>Usa o GPS do celular: mostra a rota no mapa, a distância, o tempo e o ritmo, como o Strava. Deixe o app aberto e a tela ligada durante a corrida.</span>`
+    : `<b>Esteira</b><span>Cronômetro com a velocidade que você ajusta aqui. A distância é calculada pelo tempo e pela velocidade, e você confere com o visor da esteira ao finalizar.</span>`;
+  const desc = el('div', 'cd-desc', descHtml());
+  root.appendChild(desc);
+  const go = el('button', 'btn primary block', `${icon('play', 18)}Iniciar`);
+  go.type = 'button';
+  go.onclick = () => {
+    if(ui.cardioMode === 'outdoor' && !navigator.geolocation){ toast('Este aparelho não oferece GPS ao navegador.'); return; }
+    startCardio(ui.cardioMode);
+  };
+  root.appendChild(go);
+
+  // resumo dos últimos 30 dias
+  const since = Date.now() - 30 * 86400000;
+  const recent = data.cardio.filter(s => new Date(s.date).getTime() >= since);
+  const totKm = recent.reduce((n, s) => n + s.distanceKm, 0), totSec = recent.reduce((n, s) => n + s.durationSeconds, 0);
+  if(data.cardio.length){
+    const kp = el('section', 'summary');
+    kp.innerHTML = `<h2 class="section-title">Últimos 30 dias</h2><div class="kpis">
+      <div class="kpi"><span class="kpi-v">${recent.length}</span><span class="kpi-l">${pluralize(recent.length, 'sessão', 'sessões')}</span></div>
+      <div class="kpi"><span class="kpi-v">${esc(fmtKm(totKm))}</span><span class="kpi-l">km percorridos</span></div>
+      <div class="kpi"><span class="kpi-v">${esc(fmtDurationText(totSec))}</span><span class="kpi-l">de cardio</span></div>
+      <div class="kpi"><span class="kpi-v">${esc(totKm > 0 ? fmtPace(totSec / totKm) : '–')}</span><span class="kpi-l">ritmo médio (min/km)</span></div></div>`;
+    root.appendChild(kp);
+
+    root.appendChild(el('h2', 'section-title', 'Histórico de cardio'));
+    const list = el('div', 'rows');
+    [...data.cardio].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 30).forEach(s => {
+      const b = el('button', 'row');
+      b.type = 'button';
+      b.innerHTML = `<span class="cd-ic ${s.mode}">${icon(s.mode === 'outdoor' ? 'route' : 'pulse', 22)}</span>
+        <span class="row-main"><span class="row-t">${esc(fmtKm(s.distanceKm))} km · ${esc(fmtElapsed(s.durationSeconds))}</span>
+        <span class="row-s">${esc(cardioModeName(s.mode))} · ${esc(fmtDayLong(s.date))}</span></span>
+        <span class="since"><span class="n">${esc(fmtPace(s.durationSeconds / s.distanceKm))}</span><span class="u">/km</span></span>`;
+      b.onclick = () => openCardioDetail(s);
+      list.appendChild(b);
+    });
+    root.appendChild(list);
+  } else {
+    root.appendChild(el('p', 'hint', 'Seus treinos de cardio aparecem aqui, com ritmo médio e, na corrida ao ar livre, a rota no mapa.'));
+  }
+}
+
+function renderCardioLive(root){
+  const outdoor = cardio.mode === 'outdoor';
+  root.innerHTML = `
+    <div class="cv-mode">${esc(cardioModeName(cardio.mode))}<span id="cvState"></span></div>
+    <div class="cv-clock" id="cvTime">00:00</div>
+    <div class="cv-stats">
+      <div><b id="cvDist">0,00</b><span>km</span></div>
+      <div><b id="cvSpeed">0,0</b><span>km/h</span></div>
+      <div><b id="cvPace">–</b><span>ritmo médio</span></div>
+    </div>
+    ${outdoor ? `<div class="map" id="cvMap"></div><div class="cv-geo" id="cvGeo"></div>` : `
+      <div class="cv-speed">
+        <button type="button" class="btn ghost" data-d="-0.5" aria-label="Diminuir 0,5 km/h">−0,5</button>
+        <button type="button" class="btn ghost" data-d="-0.1" aria-label="Diminuir 0,1 km/h">−0,1</button>
+        <span class="cv-speed-l">velocidade</span>
+        <button type="button" class="btn ghost" data-d="0.1" aria-label="Aumentar 0,1 km/h">+0,1</button>
+        <button type="button" class="btn ghost" data-d="0.5" aria-label="Aumentar 0,5 km/h">+0,5</button>
+      </div>`}
+    <div class="cv-actions">
+      <button type="button" class="btn ghost grow" id="cvPause"></button>
+      <button type="button" class="btn primary grow" id="cvFinish">Finalizar</button>
+    </div>
+    <label class="cv-wake"><input type="checkbox" id="cvWake"> Manter a tela ligada</label>`;
+  const pause = root.querySelector('#cvPause');
+  pause.onclick = () => { if(cardio.runSince) pauseCardio(); else { resumeCardio(); requestWake(); } updateCardioLive(true); };
+  root.querySelector('#cvFinish').onclick = finishCardio;
+  const wake = root.querySelector('#cvWake');
+  wake.checked = ui.cardioWake !== false;
+  wake.onchange = () => { ui.cardioWake = wake.checked; saveUI(); if(wake.checked) requestWake(); else releaseWake(); };
+  root.querySelectorAll('.cv-speed [data-d]').forEach(b => {
+    b.onclick = () => {
+      cardioAdvance();
+      cardio.speed = Math.max(0, Math.min(25, Math.round((cardio.speed + parseFloat(b.dataset.d)) * 10) / 10));
+      ui.cardioSpeed = cardio.speed; saveUI(); saveCardioActive();
+      updateCardioLive();
+    };
+  });
+  cardioMapAt = 0;
+  updateCardioLive(true);
+}
+
+// atualiza os contadores a cada segundo (sem recriar a tela)
+function updateCardioLive(force){
+  if(!cardio) return;
+  cardioAdvance();
+  if(currentNav !== 'cardio') return;
+  const $$ = id => document.getElementById(id);
+  if(!$$('cvTime')) return;
+  const sec = cardioElapsed(), km = cardio.distM / 1000;
+  $$('cvTime').textContent = fmtElapsed(sec);
+  $$('cvDist').textContent = fmtKm(km);
+  const sp = cardioSpeedNow();
+  $$('cvSpeed').textContent = (Math.round(sp * 10) / 10).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  $$('cvPace').textContent = fmtPace(cardioPace(sec, km));
+  $$('cvState').textContent = cardio.runSince ? '' : ' · pausado';
+  $$('cvPause').innerHTML = cardio.runSince ? `${icon('pause', 18)}Pausar` : `${icon('play', 18)}Retomar`;
+  if(cardio.mode === 'outdoor'){
+    const g = $$('cvGeo'); if(g) g.textContent = 'GPS: ' + (cardioGeo || 'aguardando…');
+    const host = $$('cvMap');
+    if(host && (force || Date.now() - cardioMapAt > 4000)){
+      cardioMapAt = Date.now();
+      drawRouteMap(host, cardio.route, { follow: true, height: 250 });
+    }
+  }
+  if(cardio.mode === 'treadmill') $$('cvSpeed').textContent = cardio.speed.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+
+const APP_VERSION = '6.3.0';
 
 // ---------- ATUALIZAÇÃO AUTOMÁTICA ----------
 function canReloadNow(){ return !logState && !$('#modalBg').classList.contains('show'); }
@@ -2738,6 +3339,7 @@ function initApp(){
     }
   }catch(e){}
 
+  restoreCardio();
   const draft = loadDraft();
   if(draft && dayById(draft.dayId)){
     logState = draft;
