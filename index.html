@@ -522,6 +522,48 @@ body.has-rest .toast{ bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) 
 .split-p{ text-align:right; font-weight:600; }
 #screen-cardio .summary{ margin-top:30px; }
 
+/* ---------- modelos (pastas) ---------- */
+.plan-chip{
+  position:relative; display:flex; align-items:center; gap:12px; width:100%; margin:6px 0 16px; padding:12px 14px; text-align:left;
+  border-radius:18px; background:var(--surface); border:1px solid var(--line); color:var(--text); overflow:hidden;
+  transition:transform .15s var(--ease), background .2s;
+}
+.plan-chip:active{ transform:scale(.985); background:var(--surface-2); }
+.pick-ic{ flex:none; width:38px; height:38px; border-radius:12px; display:grid; place-items:center; background:var(--surface-3); color:var(--gold); }
+.pick-sw{ flex:none; font-size:12px; font-weight:700; color:var(--dim); padding:6px 10px; border-radius:999px; background:var(--surface-3); }
+.plan-bar{ position:absolute; left:0; right:0; bottom:0; height:3px; background:var(--surface-3); }
+.plan-bar b{ display:block; height:100%; background:var(--gold); border-radius:0 3px 3px 0; transition:width .6s var(--ease); }
+.row-s.expired{ color:var(--danger); font-weight:600; }
+.row-s.soon{ color:var(--gold); }
+.plan-card{ margin-bottom:12px; border-radius:22px; background:var(--surface); border:1px solid var(--line); overflow:hidden; }
+.plan-card.active{ border-color:color-mix(in srgb, var(--gold) 55%, var(--line)); }
+.plan-card.finished .pick-ic{ color:var(--dim); }
+.plan-head{ display:flex; align-items:center; gap:12px; width:100%; padding:14px; background:none; border:0; color:var(--text); text-align:left; }
+.plan-chev{ flex:none; display:grid; place-items:center; color:var(--dim); transition:transform .3s var(--ease); }
+.plan-chev.open{ transform:rotate(180deg); }
+.badge{ flex:none; font-size:11px; font-weight:700; letter-spacing:.02em; padding:4px 9px; border-radius:999px; background:var(--gold); color:var(--ink); }
+.badge.dim{ background:var(--surface-3); color:var(--dim); }
+.plan-body{ padding:2px 14px 16px; border-top:1px solid var(--line); animation:planIn .28s var(--ease); }
+@keyframes planIn{ from{ opacity:0; transform:translateY(-6px); } to{ opacity:1; transform:none; } }
+.plan-name{ width:100%; margin:14px 0 10px; padding:12px 14px; border-radius:12px; background:var(--surface-2); border:0; color:var(--text); font:700 18px var(--font); }
+.date-pair{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px; }
+.date-pair label{ display:flex; flex-direction:column; gap:5px; font-size:12px; color:var(--dim); }
+.date-pair .field{ margin:0; min-width:0; }
+.plan-acts{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:4px 0 14px; }
+.plan-acts .btn{ margin:0; min-height:46px; font-size:15px; padding:0 10px; }
+.plan-sub{ margin:6px 0 6px; font:700 22px/1 var(--display); letter-spacing:.01em; }
+.plan-body .cfg-day{ background:var(--surface-2); border-color:transparent; margin-top:10px; }
+.pick-list{ display:flex; flex-direction:column; gap:8px; margin:10px 0 14px; }
+.pick-row{ display:flex; align-items:center; gap:12px; width:100%; padding:12px; text-align:left; border-radius:16px; background:var(--surface-2); border:1.5px solid transparent; color:var(--text); }
+.pick-row.on{ border-color:var(--gold); }
+.pick-ok{ flex:none; color:var(--gold); }
+.plan-ex{ cursor:default; }
+.delta{ flex:none; font:700 26px/1 var(--display); }
+.delta.up{ color:var(--ok); } .delta.down{ color:var(--danger); } .delta.flat{ color:var(--dim); }
+.plan-actions{ margin-top:8px; }
+.date-pair .field{ width:100%; max-width:100%; padding:0 8px; font-size:14px; }
+.plan-acts .quiet-danger{ grid-column:1 / -1; }
+
 </style>
 </head>
 <body>
@@ -608,6 +650,7 @@ const ICONS = {
   pulse: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
   route: '<circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8"/>',
   pause: '<path d="M8 5.5v13M16 5.5v13"/>',
+  folder: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
   scale: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 9.5a4 4 0 0 1 8 0"/><path d="M12 9.5l1.8-1.6"/>',
   history: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4.2h4.2"/><path d="M12 7.5V12l3 2"/>',
   settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
@@ -635,7 +678,7 @@ function icon(name, size, cls){
 
 // ---------- DADOS ----------
 function defaultData(){
-  return { days: [], sessions: [], schedule:[null,null,null,null,null,null,null], scheduleMode:'weekday', sequence:[], defaultRestSeconds: 90, bodyWeights: [], weighInEveryDays: 7, lockScreenTimer: true, cardio: [] };
+  return { days: [], sessions: [], schedule:[null,null,null,null,null,null,null], scheduleMode:'weekday', sequence:[], defaultRestSeconds: 90, bodyWeights: [], weighInEveryDays: 7, lockScreenTimer: true, cardio: [], plans: [], activePlanId: null };
 }
 function load(){
   let d, changed = false;
@@ -657,6 +700,30 @@ function load(){
   if(!Array.isArray(d.cardio)) d.cardio = [];
   d.cardio = d.cardio.filter(c => c && c.date && c.distanceKm > 0 && c.durationSeconds > 0);
 
+  // ---- modelos de treino (pastas): migra quem só tinha dias soltos ----
+  if(!Array.isArray(d.plans)) d.plans = [];
+  d.plans = d.plans.filter(p => p && p.id);
+  if(d.plans.length === 0 && d.days.length > 0){
+    d.plans.push({ id: 'plan' + Math.random().toString(36).slice(2, 9), name: 'Meu treino', start: null, end: null, status: 'open', finishedAt: null,
+      schedule: d.schedule, sequence: d.sequence, scheduleMode: d.scheduleMode });
+    d.activePlanId = d.plans[0].id; changed = true;
+  }
+  d.plans.forEach(p => {
+    if(!Array.isArray(p.schedule) || p.schedule.length !== 7) p.schedule = [null,null,null,null,null,null,null];
+    if(!Array.isArray(p.sequence)) p.sequence = [];
+    if(p.scheduleMode !== 'sequential') p.scheduleMode = 'weekday';
+    if(p.status !== 'finished') p.status = 'open';
+  });
+  d.days.forEach(day => { if(!d.plans.some(p => p.id === day.planId) && d.plans.length){ day.planId = (d.plans.find(p => p.id === d.activePlanId) || d.plans[0]).id; changed = true; } });
+  if(!d.plans.some(p => p.id === d.activePlanId)){
+    const first = d.plans.find(p => p.status !== 'finished');
+    d.activePlanId = first ? first.id : null;
+  }
+  // a agenda do modelo ativo fica espelhada em schedule/sequence/scheduleMode
+  const ap = d.plans.find(p => p.id === d.activePlanId);
+  if(ap){ d.schedule = ap.schedule; d.sequence = ap.sequence; d.scheduleMode = ap.scheduleMode; }
+  else { d.schedule = [null,null,null,null,null,null,null]; d.sequence = []; d.scheduleMode = 'weekday'; }
+
   // cada dia de treino ganha uma cor de anilha estável (só uma vez)
   const used = new Set(d.days.filter(x => typeof x.plate === 'number').map(x => x.plate % PLATES.length));
   d.days.forEach((day, i) => {
@@ -671,9 +738,25 @@ function load(){
   if(changed){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(d)); }catch(e){} }
   return d;
 }
-function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
-function nextPlateIndex(){
-  const used = new Set(data.days.map(d => d.plate));
+function activePlan(){ return data.plans.find(p => p.id === data.activePlanId) || null; }
+function activeDays(){ const p = activePlan(); return p ? data.days.filter(d => d.planId === p.id) : []; }
+function planDays(planId){ return data.days.filter(d => d.planId === planId); }
+function syncActivePlan(){
+  const p = activePlan();
+  if(p){ p.schedule = data.schedule; p.sequence = data.sequence; p.scheduleMode = data.scheduleMode; }
+}
+function save(){ syncActivePlan(); localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
+function setActivePlan(id){
+  syncActivePlan();
+  data.activePlanId = id;
+  const p = activePlan();
+  data.schedule = p ? p.schedule : [null,null,null,null,null,null,null];
+  data.sequence = p ? p.sequence : [];
+  data.scheduleMode = p ? p.scheduleMode : 'weekday';
+  save();
+}
+function nextPlateIndex(planId){
+  const used = new Set((planId ? planDays(planId) : data.days).map(d => d.plate));
   for(let p = 0; p < PLATES.length; p++) if(!used.has(p)) return p;
   return data.days.length % PLATES.length;
 }
@@ -811,6 +894,17 @@ function lastDoneText(exerciseId){
   return { when, ds, date: info.session.date, text: `Última vez: ${when} (${fmtDayShort(info.session.date)})` };
 }
 
+// ---------- DATAS DOS MODELOS (AAAA-MM-DD) ----------
+function ymd(d){ return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function parseYMD(s){
+  if(!s || typeof s !== 'string') return null;
+  const [y, m, d] = s.split('-').map(Number);
+  if(!y || !m || !d) return null;
+  const x = new Date(y, m - 1, d); x.setHours(0, 0, 0, 0);
+  return x;
+}
+function fmtYMD(s){ const d = parseYMD(s); return d ? `${d.getDate()} ${MONTH_ABBR[d.getMonth()]} ${d.getFullYear()}` : ''; }
+
 // ---------- CONTADOR DE VEZES ----------
 function timesDone(dayId){ return data.sessions.filter(s => s.dayId === dayId).length; }
 function timesText(n){ return n === 0 ? 'ainda não feito' : n === 1 ? 'feito 1 vez' : `feito ${n} vezes`; }
@@ -872,18 +966,23 @@ function getCleanEntries(){
 function getScheduledDayId(dateObj){
   const today = new Date(); today.setHours(0,0,0,0);
   const d = new Date(dateObj); d.setHours(0,0,0,0);
+  const plan = activePlan();
+  if(!plan) return null;
+  const ps = parseYMD(plan.start), pe = parseYMD(plan.end);
+  if((ps && d < ps) || (pe && d > pe)) return null; // fora do período de validade do modelo
 
   if(data.scheduleMode === 'sequential'){
     if(data.sequence.length === 0) return null;
     if(d.getTime() < today.getTime()) return null; // não retroage no modo sequência
-    const lastSession = [...data.sessions].sort((a,b)=> new Date(b.date)-new Date(a.date))[0];
+    const mine = new Set(activeDays().map(x => x.id));
+    const lastSession = [...data.sessions].filter(s => mine.has(s.dayId)).sort((a,b)=> new Date(b.date)-new Date(a.date))[0];
     let startIdx = 0;
     if(lastSession){
       const pos = data.sequence.findIndex(id => id === lastSession.dayId);
       startIdx = pos === -1 ? 0 : (pos + 1) % data.sequence.length;
     }
     // o "próximo treino" (startIdx) cai hoje; se hoje já tem treino feito, ele cai amanhã
-    const doneToday = sessionsOnDate(today).length > 0;
+    const doneToday = sessionsOnDate(today).some(s => mine.has(s.dayId));
     if(doneToday && d.getTime() === today.getTime()) return lastSession ? lastSession.dayId : null;
     const first = new Date(today); if(doneToday) first.setDate(first.getDate() + 1);
     const offsetDays = Math.round((d - first) / 86400000);
@@ -1423,18 +1522,48 @@ function startLog(dayId){
 function renderHome(){
   const root = $('#screen-home');
   root.innerHTML = '';
-  if(data.days.length === 0){
+  if(data.days.length === 0 && data.plans.length === 0){
     root.appendChild(emptyState(
-      'Monte seu primeiro treino',
-      'Crie um dia de treino, como Treino A, e adicione os exercícios. Depois é só registrar cada série.',
-      'Criar treino',
+      'Monte seu primeiro modelo de treino',
+      'Crie um modelo, como ABC, com um treino para cada dia e os exercícios dentro. Depois é só registrar cada série.',
+      'Criar modelo',
       () => setNav('config')
     ));
     return;
   }
+  const plan = activePlan();
+  if(!plan){
+    root.appendChild(emptyState('Nenhum modelo em execução',
+      'Escolha um modelo para usar na tela inicial e no calendário, ou crie um novo em Ajustes.',
+      'Escolher modelo', () => data.plans.length ? openPlanPicker() : setNav('config')));
+    return;
+  }
+  const pst = planStatus(plan);
+  const chip = el('button', 'plan-chip');
+  chip.type = 'button';
+  chip.setAttribute('aria-label', 'Trocar o modelo em execução');
+  chip.innerHTML = `<span class="pick-ic">${icon('folder', 20)}</span>
+    <span class="row-main"><span class="row-t">${esc(plan.name)}</span><span class="row-s ${pst.tone}">${esc(pst.text)}</span></span>
+    ${data.plans.length > 1 ? `<span class="pick-sw">Trocar</span>` : ''}
+    ${pst.pct !== null && pst.tone === 'ok' ? `<i class="plan-bar"><b style="width:${Math.round(pst.pct * 100)}%"></b></i>` : ''}`;
+  chip.onclick = openPlanPicker;
+  root.appendChild(chip);
+  if(pst.expired){
+    const ex = el('button', 'nudge');
+    ex.type = 'button';
+    ex.innerHTML = `<span class="ins-ic">${icon('calendar', 22)}</span>
+      <span class="row-main"><span class="row-t">O período deste modelo terminou</span><span class="row-s">Finalize para ver o relatório de progresso do ciclo.</span></span>
+      <span class="nudge-go">${icon('check', 18)}</span>`;
+    ex.onclick = () => askFinishPlan(plan);
+    root.appendChild(ex);
+  }
+  if(activeDays().length === 0){
+    root.appendChild(emptyState('Este modelo ainda não tem treinos', 'Adicione os treinos e os exercícios em Ajustes.', 'Abrir ajustes', () => setNav('config')));
+    return;
+  }
 
   const today = new Date(); today.setHours(0,0,0,0);
-  const rows = data.days.map(day => {
+  const rows = activeDays().map(day => {
     const last = lastSessionForDay(day.id);
     return { day, ds: last ? daysSince(last.date) : null };
   }).sort((a, b) => {
@@ -1874,7 +2003,7 @@ function renderCalendar(dir){
 
   // legenda: a cor identifica o treino
   const legend = el('div', 'cal-legend');
-  data.days.forEach(day => {
+  activeDays().forEach(day => {
     const s = el('span', null, `<i style="--p:${plateColor(day)}"></i>${esc(splitName(day.name).main)}`);
     legend.appendChild(s);
   });
@@ -1882,7 +2011,7 @@ function renderCalendar(dir){
     legend.appendChild(el('span', null, '<i class="ring"></i>Faltou'));
     legend.appendChild(el('span', null, '<i class="dotmark"></i>Planejado'));
   }
-  if(data.days.length) root.appendChild(legend);
+  if(activeDays().length) root.appendChild(legend);
 
   if(!hasSchedule){
     root.appendChild(el('p', 'hint', 'Defina sua agenda em Ajustes para o calendário marcar também os dias em que você faltou e liberar o botão de iniciar o treino do dia.'));
@@ -1938,7 +2067,7 @@ function cfgSection(title, desc){
   return s;
 }
 function dayOptions(selected, emptyLabel){
-  return `<option value="">${esc(emptyLabel)}</option>` + data.days.map(d => `<option value="${esc(d.id)}"${d.id === selected ? ' selected' : ''}>${esc(d.name)}</option>`).join('');
+  return `<option value="">${esc(emptyLabel)}</option>` + activeDays().map(d => `<option value="${esc(d.id)}"${d.id === selected ? ' selected' : ''}>${esc(d.name)}</option>`).join('');
 }
 
 // Renomear exercício: pergunta se o histórico deve ser zerado.
@@ -1972,9 +2101,8 @@ function renderConfig(){
   const root = $('#screen-config');
   root.innerHTML = '';
 
-  // --- Treinos ---
-  const daysSec = cfgSection('Treinos', data.days.length ? 'Toque na anilha para trocar a cor do treino.' : '');
-  data.days.forEach(day => {
+  // --- Modelos (pastas) → treinos (subpastas) → exercícios ---
+  const buildDay = (day, container) => {
     const g = el('div', 'cfg-day');
     g.style.setProperty('--p', plateColor(day));
 
@@ -1996,10 +2124,9 @@ function renderConfig(){
     delDayBtn.setAttribute('aria-label', 'Excluir treino');
     delDayBtn.onclick = () => {
       if(confirm(`Excluir "${day.name}" e todo o histórico associado a ele?`)){
+        removeDayFromSchedules(day);
         data.days = data.days.filter(d => d.id !== day.id);
         data.sessions = data.sessions.filter(s => s.dayId !== day.id);
-        data.schedule = data.schedule.map(id => id === day.id ? null : id);
-        data.sequence = data.sequence.filter(id => id !== day.id);
         if(logState && logState.dayId === day.id){ logState = null; clearDraft(); }
         save(); renderConfig();
       }
@@ -2062,35 +2189,103 @@ function renderConfig(){
     addRow.querySelector('button').onclick = addFn;
     input.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); addFn(); }});
     g.appendChild(addRow);
-    daysSec.appendChild(g);
-  });
-
-  const addDayBtn = el('button', 'btn ghost block', `${icon('plus', 18)}Novo dia de treino`);
-  addDayBtn.type = 'button';
-  addDayBtn.onclick = () => {
-    showModal(`
-      <h3>Novo dia de treino</h3>
-      <input class="field" type="text" id="newDayName" placeholder="Ex: Treino A - Peito e tríceps" aria-label="Nome do treino">
-      <button class="btn primary block" id="confirmNewDay">Criar treino</button>
-    `, (m) => {
-      const inp = m.querySelector('#newDayName');
-      setTimeout(() => inp.focus(), 60);
-      const create = () => {
-        const v = inp.value.trim();
-        if(!v) return;
-        data.days.push({ id: uid(), name: v, exercises: [], plate: nextPlateIndex() });
-        save(); closeModal(); renderConfig();
-      };
-      m.querySelector('#confirmNewDay').onclick = create;
-      inp.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); create(); }});
-    });
+    container.appendChild(g);
   };
-  daysSec.appendChild(addDayBtn);
+
+  const buildPlanCard = (plan) => {
+    const isActive = plan.id === data.activePlanId;
+    const expanded = plan.open === undefined ? isActive : plan.open;
+    const nd = planDays(plan.id).length, st = planStatus(plan);
+    const card = el('div', 'plan-card' + (isActive ? ' active' : '') + (plan.status === 'finished' ? ' finished' : ''));
+    const head = el('button', 'plan-head');
+    head.type = 'button';
+    head.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    head.innerHTML = `<span class="pick-ic">${icon('folder', 22)}</span>
+      <span class="row-main"><span class="row-t">${esc(plan.name)}</span>
+      <span class="row-s">${nd} ${pluralize(nd, 'treino', 'treinos')} · ${esc(st.text)}</span></span>
+      ${isActive ? '<span class="badge">Em execução</span>' : plan.status === 'finished' ? '<span class="badge dim">Finalizado</span>' : ''}
+      <span class="plan-chev${expanded ? ' open' : ''}">${icon('chevron', 18)}</span>`;
+    head.onclick = () => { plan.open = !expanded; save(); renderConfig(); };
+    card.appendChild(head);
+    if(!expanded) return card;
+
+    const body = el('div', 'plan-body');
+    const nameIn = el('input', 'cfg-name plan-name');
+    nameIn.value = plan.name; nameIn.setAttribute('aria-label', 'Nome do modelo');
+    nameIn.oninput = () => { plan.name = nameIn.value; save(); };
+    nameIn.onblur = () => { if(!plan.name.trim()){ plan.name = 'Modelo'; save(); renderConfig(); } };
+    body.appendChild(nameIn);
+
+    const dates = el('div', 'date-pair');
+    dates.innerHTML = `<label><span>Início da validade</span><input class="field compact" type="date" value="${esc(plan.start || '')}" data-k="start"></label>
+      <label><span>Fim da validade</span><input class="field compact" type="date" value="${esc(plan.end || '')}" data-k="end"></label>`;
+    dates.querySelectorAll('input').forEach(inp => {
+      inp.onchange = () => {
+        const k = inp.dataset.k, prev = plan[k];
+        plan[k] = inp.value || null;
+        if(plan.start && plan.end && plan.end < plan.start){ plan[k] = prev; toast('A data final precisa ser depois da inicial'); }
+        save(); renderConfig();
+      };
+    });
+    body.appendChild(dates);
+
+    const acts = el('div', 'plan-acts');
+    const mkBtn = (label, cls, fn) => { const b = el('button', 'btn ' + cls, label); b.type = 'button'; b.onclick = fn; acts.appendChild(b); };
+    if(plan.status !== 'finished' && !isActive) mkBtn('Usar este modelo', 'primary', () => { setActivePlan(plan.id); toast('Modelo em execução alterado'); renderConfig(); });
+    if(plan.status !== 'finished') mkBtn('Finalizar', 'ghost', () => askFinishPlan(plan));
+    else mkBtn('Ver relatório', 'primary', () => { ui.view = 'plans'; ui.planId = plan.id; saveUI(); setNav('progress'); });
+    if(plan.status === 'finished') mkBtn('Reabrir', 'ghost', () => { plan.status = 'open'; plan.finishedAt = null; save(); renderConfig(); });
+    mkBtn('Duplicar', 'ghost', () => { const c = duplicatePlan(plan); save(); toast('Cópia criada'); renderConfig(); });
+    mkBtn('Excluir', 'quiet-danger', () => {
+      const ids = new Set(planDays(plan.id).map(d => d.id));
+      const n = data.sessions.filter(s => ids.has(s.dayId)).length;
+      if(confirm(`Excluir o modelo "${plan.name}", seus treinos e ${n} ${pluralize(n, 'registro', 'registros')} de histórico?`)){ deletePlan(plan); renderConfig(); toast('Modelo excluído'); }
+    });
+    body.appendChild(acts);
+
+    const dsub = el('h3', 'plan-sub', 'Treinos deste modelo');
+    body.appendChild(dsub);
+    if(nd) body.appendChild(el('p', 'section-desc', 'Toque na anilha para trocar a cor do treino.'));
+    planDays(plan.id).forEach(day => buildDay(day, body));
+
+    const addDayBtn = el('button', 'btn ghost block', `${icon('plus', 18)}Novo treino neste modelo`);
+    addDayBtn.type = 'button';
+    addDayBtn.onclick = () => {
+      showModal(`
+        <h3>Novo treino em ${esc(plan.name)}</h3>
+        <input class="field" type="text" id="newDayName" placeholder="Ex: Treino A - Costas" aria-label="Nome do treino">
+        <button class="btn primary block" id="confirmNewDay">Criar treino</button>
+      `, (m) => {
+        const inp = m.querySelector('#newDayName');
+        setTimeout(() => inp.focus(), 60);
+        const create = () => {
+          const v = inp.value.trim();
+          if(!v) return;
+          plan.open = true;
+          data.days.push({ id: uid(), name: v, exercises: [], plate: nextPlateIndex(plan.id), planId: plan.id });
+          save(); closeModal(); renderConfig();
+        };
+        m.querySelector('#confirmNewDay').onclick = create;
+        inp.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); create(); }});
+      });
+    };
+    body.appendChild(addDayBtn);
+    card.appendChild(body);
+    return card;
+  };
+
+  const daysSec = cfgSection('Modelos de treino', 'Cada modelo é uma pasta (por exemplo ABC) com os treinos dentro, e cada treino com seus exercícios. O modelo em execução aparece na tela inicial e no calendário.');
+  data.plans.forEach(p => daysSec.appendChild(buildPlanCard(p)));
+  const newPlanBtn = el('button', 'btn ghost block', `${icon('plus', 18)}Novo modelo`);
+  newPlanBtn.type = 'button';
+  newPlanBtn.onclick = openNewPlanSheet;
+  daysSec.appendChild(newPlanBtn);
   root.appendChild(daysSec);
 
-  if(data.days.length > 0){
+  if(data.days.length > 0 || data.plans.length > 0){
     // --- Agenda ---
-    const agenda = cfgSection('Agenda', 'Opcional. Define o treino previsto de cada dia, para o calendário mostrar quando você faltou e liberar o botão de iniciar.');
+    if(activeDays().length){
+    const agenda = cfgSection(`Agenda · ${activePlan().name}`, 'Opcional. Define o treino previsto de cada dia, para o calendário mostrar quando você faltou e liberar o botão de iniciar.');
     const body = el('div', 'agenda-body');
     const renderAgendaBody = () => {
       body.innerHTML = '';
@@ -2139,6 +2334,7 @@ function renderConfig(){
     agenda.appendChild(body);
     renderAgendaBody();
     root.appendChild(agenda);
+    }
 
     // --- Descanso ---
     const rest = cfgSection('Cronômetro de descanso', 'Tempo padrão entre as séries. Funciona melhor com o app aberto; a tela pode ficar bloqueada.');
@@ -2214,6 +2410,290 @@ function renderConfig(){
     root.appendChild(dados);
   }
   root.appendChild(el('p', 'version', `Versão ${esc(APP_VERSION)}`));
+}
+
+// ---------- MODELOS DE TREINO (PASTAS) ----------
+// Modelo (pasta, ex.: ABC) → treinos (subpastas, ex.: Costas) → exercícios.
+
+function planStatus(p){
+  if(p.status === 'finished'){
+    return { text: `Finalizado em ${fmtYMD(ymd(new Date(p.finishedAt || Date.now())))}`, tone: 'done', pct: 1 };
+  }
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const s = parseYMD(p.start), e = parseYMD(p.end), DAY = 86400000;
+  if(s && e){
+    const total = Math.round((e - s) / DAY) + 1;
+    if(today < s){ const n = Math.round((s - today) / DAY); return { text: `Começa em ${n} ${pluralize(n, 'dia', 'dias')}`, tone: 'soon', pct: 0 }; }
+    if(today > e){ const n = Math.round((today - e) / DAY); return { text: `Venceu há ${n} ${pluralize(n, 'dia', 'dias')}`, tone: 'expired', pct: 1, expired: true }; }
+    const cur = Math.round((today - s) / DAY) + 1, rem = total - cur;
+    return { text: `Dia ${cur} de ${total} · ${rem === 0 ? 'último dia' : `faltam ${rem} ${pluralize(rem, 'dia', 'dias')}`}`, tone: 'ok', pct: cur / total };
+  }
+  if(e){
+    if(today > e){ const n = Math.round((today - e) / DAY); return { text: `Venceu há ${n} ${pluralize(n, 'dia', 'dias')}`, tone: 'expired', pct: 1, expired: true }; }
+    return { text: `Válido até ${fmtYMD(p.end)}`, tone: 'ok', pct: null };
+  }
+  if(s) return { text: today < s ? `Começa em ${fmtYMD(p.start)}` : `Desde ${fmtYMD(p.start)}`, tone: 'ok', pct: null };
+  return { text: 'Sem período definido', tone: 'none', pct: null };
+}
+function planPeriodText(p){
+  const s = p.start ? fmtYMD(p.start) : '', e = p.end ? fmtYMD(p.end) : '';
+  return s && e ? `${s} → ${e}` : s ? `desde ${s}` : e ? `até ${e}` : '';
+}
+
+// ---------- criar / duplicar / excluir / finalizar ----------
+function createPlan(name, start, end, template){
+  const p = { id: uid(), name, start: start || null, end: end || null, status: 'open', finishedAt: null,
+    schedule: [null,null,null,null,null,null,null], sequence: [], scheduleMode: 'weekday', open: true };
+  data.plans.push(p);
+  const letters = (template || '').split('');
+  letters.forEach((L, i) => data.days.push({ id: uid(), name: `Treino ${L}`, exercises: [], plate: i % PLATES.length, planId: p.id }));
+  return p;
+}
+function duplicatePlan(src){
+  syncActivePlan();
+  const p = { id: uid(), name: `${src.name} (cópia)`, start: null, end: null, status: 'open', finishedAt: null,
+    schedule: [null,null,null,null,null,null,null], sequence: [], scheduleMode: src.scheduleMode, open: true };
+  const map = {};
+  planDays(src.id).forEach(d => {
+    const nd = { id: uid(), name: d.name, plate: d.plate, planId: p.id, exercises: d.exercises.map(e => ({ id: uid(), name: e.name })) };
+    map[d.id] = nd.id; data.days.push(nd);
+  });
+  p.schedule = src.schedule.map(id => id ? (map[id] || null) : null);
+  p.sequence = src.sequence.map(id => id ? (map[id] || null) : null);
+  data.plans.push(p);
+  return p;
+}
+function deletePlan(plan){
+  const ids = new Set(planDays(plan.id).map(d => d.id));
+  data.days = data.days.filter(d => !ids.has(d.id));
+  data.sessions = data.sessions.filter(s => !ids.has(s.dayId));
+  if(logState && ids.has(logState.dayId)){ logState = null; clearDraft(); }
+  const wasActive = plan.id === data.activePlanId;
+  data.plans = data.plans.filter(p => p.id !== plan.id);
+  if(wasActive){
+    const next = data.plans.find(p => p.status !== 'finished');
+    data.activePlanId = null;
+    setActivePlan(next ? next.id : null);
+  } else save();
+}
+function removeDayFromSchedules(day){
+  syncActivePlan();
+  const pl = data.plans.find(p => p.id === day.planId);
+  if(!pl) return;
+  pl.schedule = pl.schedule.map(id => id === day.id ? null : id);
+  pl.sequence = pl.sequence.filter(id => id !== day.id);
+  if(pl.id === data.activePlanId){ data.schedule = pl.schedule; data.sequence = pl.sequence; }
+}
+
+function askFinishPlan(plan, after){
+  const n = planDays(plan.id).reduce((t, d) => t + data.sessions.filter(s => s.dayId === d.id).length, 0);
+  showModal(`
+    <h3>Finalizar o modelo?</h3>
+    <p class="sheet-text"><b>${esc(plan.name)}</b> será encerrado e o relatório de progresso do período (${n} ${pluralize(n, 'treino', 'treinos')} registrados) fica disponível na aba Evolução.</p>
+    <p class="sheet-text">Seu histórico não muda. Você pode reabrir o modelo depois.</p>
+    <button class="btn primary block" id="pfGo">Finalizar e ver o relatório</button>
+    <button class="btn ghost block" id="pfNo">Agora não</button>
+  `, (m) => {
+    m.querySelector('#pfNo').onclick = closeModal;
+    m.querySelector('#pfGo').onclick = () => {
+      plan.status = 'finished'; plan.finishedAt = new Date().toISOString();
+      if(plan.id === data.activePlanId){
+        const next = data.plans.find(p => p.id !== plan.id && p.status !== 'finished');
+        setActivePlan(next ? next.id : null);
+      } else save();
+      closeModal();
+      ui.view = 'plans'; ui.planId = plan.id; saveUI();
+      setNav('progress');
+      toast('Modelo finalizado');
+      if(after) after();
+    };
+  });
+}
+
+// seletor do modelo em execução (tela inicial)
+function openPlanPicker(){
+  syncActivePlan();
+  const open = data.plans.filter(p => p.status !== 'finished'), done = data.plans.filter(p => p.status === 'finished');
+  const row = (p) => {
+    const st = planStatus(p), nd = planDays(p.id).length, on = p.id === data.activePlanId;
+    return `<button type="button" class="pick-row${on ? ' on' : ''}" data-id="${esc(p.id)}">
+      <span class="pick-ic">${icon('folder', 22)}</span>
+      <span class="row-main"><span class="row-t">${esc(p.name)}</span><span class="row-s">${nd} ${pluralize(nd, 'treino', 'treinos')} · ${esc(st.text)}</span></span>
+      ${on ? `<span class="pick-ok">${icon('check', 18)}</span>` : ''}</button>`;
+  };
+  showModal(`
+    <h3>Modelo em execução</h3>
+    <p class="sheet-text">A tela inicial, o calendário e a agenda seguem o modelo escolhido.</p>
+    <div class="pick-list">${open.map(row).join('') || '<p class="hint">Nenhum modelo em aberto.</p>'}</div>
+    ${done.length ? `<div class="lbl">Finalizados</div><div class="pick-list">${done.map(p => `<button type="button" class="pick-row" data-rep="${esc(p.id)}"><span class="pick-ic">${icon('trend', 22)}</span><span class="row-main"><span class="row-t">${esc(p.name)}</span><span class="row-s">Ver relatório do período</span></span></button>`).join('')}</div>` : ''}
+    <button class="btn ghost block" id="pkManage">Gerenciar modelos</button>
+  `, (m) => {
+    m.querySelectorAll('[data-id]').forEach(b => b.onclick = () => {
+      setActivePlan(b.dataset.id); closeModal(); renderHome(); toast('Modelo em execução alterado');
+    });
+    m.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => { closeModal(); ui.view = 'plans'; ui.planId = b.dataset.rep; saveUI(); setNav('progress'); });
+    m.querySelector('#pkManage').onclick = () => { closeModal(); setNav('config'); };
+  });
+}
+
+function openNewPlanSheet(){
+  const today = ymd(new Date());
+  showModal(`
+    <h3>Novo modelo de treino</h3>
+    <div class="lbl">Nome</div>
+    <input class="field" type="text" id="npName" placeholder="Ex.: Hipertrofia ABC" aria-label="Nome do modelo">
+    <div class="lbl">Treinos iniciais</div>
+    <select class="field" id="npTpl" aria-label="Treinos iniciais">
+      <option value="ABC">A, B e C</option><option value="AB">A e B</option><option value="ABCD">A, B, C e D</option>
+      <option value="ABCDE">A a E</option><option value="">Vazio (eu crio)</option>
+    </select>
+    <div class="lbl">Validade (opcional)</div>
+    <div class="date-pair"><label><span>Início</span><input class="field" type="date" id="npStart" value="${today}"></label>
+    <label><span>Fim</span><input class="field" type="date" id="npEnd"></label></div>
+    <label class="cv-wake"><input type="checkbox" id="npAct" checked> Usar este modelo agora</label>
+    <div class="form-err" id="npErr" role="alert"></div>
+    <button class="btn primary block" id="npGo">Criar modelo</button>
+  `, (m) => {
+    const name = m.querySelector('#npName');
+    setTimeout(() => name.focus(), 80);
+    m.querySelector('#npGo').onclick = () => {
+      const v = name.value.trim(), s = m.querySelector('#npStart').value, e = m.querySelector('#npEnd').value;
+      if(!v){ m.querySelector('#npErr').textContent = 'Dê um nome ao modelo.'; return; }
+      if(s && e && e < s){ m.querySelector('#npErr').textContent = 'A data final precisa ser depois da inicial.'; return; }
+      const p = createPlan(v, s, e, m.querySelector('#npTpl').value);
+      if(m.querySelector('#npAct').checked || !activePlan()) setActivePlan(p.id); else save();
+      closeModal(); renderConfig(); toast('Modelo criado');
+    };
+  });
+}
+
+// ---------- relatório de um modelo finalizado ----------
+function plannedPerWeekOf(p){
+  if(p.scheduleMode === 'sequential'){
+    const len = p.sequence.length;
+    return len ? 7 * p.sequence.filter(Boolean).length / len : 0;
+  }
+  return p.schedule.filter(Boolean).length;
+}
+function planReport(p){
+  const DAY = 86400000;
+  const days = planDays(p.id), ids = new Set(days.map(d => d.id));
+  const all = data.sessions.filter(s => ids.has(s.dayId)).sort((a, b) => new Date(a.date) - new Date(b.date));
+  const sod = (v) => { const d = new Date(v); d.setHours(0, 0, 0, 0); return d; };
+  let s = parseYMD(p.start) || (all.length ? sod(all[0].date) : sod(Date.now()));
+  let e = parseYMD(p.end);
+  const fin = p.finishedAt ? sod(p.finishedAt) : null;
+  if(fin && (!e || fin < e)) e = fin;
+  if(!e) e = sod(Date.now());
+  if(e < s) e = s;
+  const lo = s.getTime(), hi = e.getTime() + DAY - 1;
+  const sess = all.filter(x => { const t = new Date(x.date).getTime(); return t >= lo && t <= hi; });
+  const nDays = Math.round((e - s) / DAY) + 1;
+  const ppw = plannedPerWeekOf(p);
+  const planned = ppw > 0 ? Math.max(1, Math.round(ppw * nDays / 7)) : 0;
+  const volume = sess.reduce((t, x) => t + sessionVolume(x), 0);
+  const time = sess.reduce((t, x) => t + (x.durationSeconds || 0), 0);
+  const exs = [];
+  let prs = 0;
+  days.forEach(d => d.exercises.forEach(ex => {
+    const series = exerciseSeries(ex.id).filter(pt => pt.ms >= lo && pt.ms <= hi);
+    if(!series.length) return;
+    prs += series.filter(pt => pt.pr).length;
+    const first = series[0], best = series.reduce((m, pt) => pt.topW > m.topW ? pt : m, series[0]);
+    const e1a = series.find(pt => !isNaN(pt.e1rm)), e1b = series.reduce((m, pt) => !isNaN(pt.e1rm) && (!m || pt.e1rm > m.e1rm) ? pt : m, null);
+    exs.push({ ex, day: d, n: series.length, first: first.topW, best: best.topW, last: series[series.length - 1].topW,
+      delta: first.topW > 0 ? (best.topW - first.topW) / first.topW * 100 : NaN, e1a: e1a ? e1a.e1rm : NaN, e1b: e1b ? e1b.e1rm : NaN });
+  }));
+  exs.sort((a, b) => (isNaN(b.delta) ? -1e9 : b.delta) - (isNaN(a.delta) ? -1e9 : a.delta));
+  // volume por semana
+  const weeks = [];
+  for(let t = weekStart(lo); t <= hi; ){
+    weeks.push({ ms: t, vol: 0, n: 0 });
+    const d = new Date(t); d.setDate(d.getDate() + 7); t = d.getTime();
+  }
+  sess.forEach(x => { const w = weeks.find(b => b.ms === weekStart(new Date(x.date).getTime())); if(w){ w.vol += sessionVolume(x); w.n++; } });
+  return { days, sess, s, e, nDays, planned, adherence: planned ? Math.min(100, Math.round(sess.length / planned * 100)) : null, volume, time, exs, prs, weeks };
+}
+
+function renderPlansView(root){
+  const done = data.plans.filter(p => p.status === 'finished').sort((a, b) => new Date(b.finishedAt) - new Date(a.finishedAt));
+  if(done.length === 0){
+    const ap = activePlan();
+    root.appendChild(emptyState('O relatório aparece ao finalizar um modelo',
+      ap ? `Quando você concluir o ciclo de "${ap.name}", finalize o modelo em Ajustes. O app mostra então a evolução das cargas, a adesão e o volume dentro do período dele.` : 'Crie um modelo de treino em Ajustes. Ao concluir o ciclo, finalize o modelo para ver o relatório do período.',
+      'Abrir ajustes', () => setNav('config')));
+    return;
+  }
+  if(!done.some(p => p.id === ui.planId)) ui.planId = done[0].id;
+  const chips = el('div', 'chips');
+  chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Modelo finalizado');
+  done.forEach(p => {
+    const b = el('button', 'chip', esc(p.name));
+    b.type = 'button'; b.dataset.id = p.id;
+    b.setAttribute('aria-pressed', p.id === ui.planId ? 'true' : 'false');
+    b.onclick = () => { ui.planId = p.id; saveUI(); chips.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.id === p.id ? 'true' : 'false')); drawReport(true); };
+    chips.appendChild(b);
+  });
+  root.appendChild(chips);
+  const host = el('div', 'plan-report');
+  root.appendChild(host);
+
+  function drawReport(anim){
+    const p = done.find(x => x.id === ui.planId);
+    const r = planReport(p);
+    host.innerHTML = '';
+    const head = el('section', 'sec');
+    head.innerHTML = `<h2 class="section-title">${esc(p.name)}</h2>
+      <p class="section-desc">${esc(fmtYMD(ymd(r.s)))} → ${esc(fmtYMD(ymd(r.e)))} · ${r.nDays} ${pluralize(r.nDays, 'dia', 'dias')}</p>`;
+    host.appendChild(head);
+    const cells = [
+      { v: String(r.sess.length), l: pluralize(r.sess.length, 'treino realizado', 'treinos realizados'), d: r.planned ? `<em>de ${r.planned} previstos</em>` : '' },
+      { v: r.adherence === null ? '–' : r.adherence + '%', l: 'adesão ao plano', d: r.adherence === null ? '<em>sem agenda</em>' : '' },
+      { v: fmtVolume(r.volume).replace(' kg', ''), l: 'kg de volume total', d: '' },
+      { v: r.prs ? String(r.prs) : '0', l: pluralize(r.prs, 'recorde batido', 'recordes batidos'), d: r.time ? `<em>${esc(fmtDurationText(r.time))} treinando</em>` : '' }
+    ];
+    const k = el('section', 'summary');
+    k.innerHTML = `<div class="kpis">${cells.map(c => `<div class="kpi"><span class="kpi-v">${esc(c.v)}</span><span class="kpi-l">${esc(c.l)}${c.d}</span></div>`).join('')}</div>`;
+    host.appendChild(k);
+
+    if(r.exs.length){
+      const sec = el('section', 'sec');
+      sec.appendChild(el('h2', 'section-title', 'Evolução das cargas'));
+      sec.appendChild(el('p', 'section-desc', 'Primeira carga do período e a melhor carga alcançada em cada exercício.'));
+      const list = el('div', 'rows');
+      r.exs.forEach(x => {
+        const row = el('div', 'row plan-ex');
+        const dTxt = isNaN(x.delta) ? '–' : `${x.delta > 0.05 ? '+' : x.delta < -0.05 ? '−' : ''}${Math.abs(Math.round(x.delta))}%`;
+        const tone = x.delta > 0.05 ? 'up' : x.delta < -0.05 ? 'down' : 'flat';
+        row.innerHTML = `<span class="row-main"><span class="row-t">${esc(x.ex.name)}</span>
+          <span class="row-s">${esc(fmtNum(x.first))} → ${esc(fmtNum(x.best))} kg · ${x.n} ${pluralize(x.n, 'treino', 'treinos')}${!isNaN(x.e1a) && !isNaN(x.e1b) && x.n > 1 ? ` · 1RM est. ${esc(fmtNum(x.e1a))} → ${esc(fmtNum(x.e1b))}` : ''}</span></span>
+          <span class="delta ${tone}">${esc(dTxt)}</span>`;
+        list.appendChild(row);
+      });
+      sec.appendChild(list);
+      host.appendChild(sec);
+    }
+
+    if(r.weeks.length >= 2 && r.volume > 0){
+      const sec = el('section', 'sec');
+      sec.appendChild(el('h2', 'section-title', 'Volume por semana'));
+      const ch = el('div', 'chart');
+      sec.appendChild(ch);
+      host.appendChild(sec);
+      renderChart(ch, r.weeks.map(w => ({ ms: w.ms, date: new Date(w.ms).toISOString(), y: w.vol, sub: `${w.n} ${pluralize(w.n, 'treino', 'treinos')}` })),
+        { unit: 'kg', animate: anim, aria: `Volume semanal do modelo ${p.name}: de ${fmtVolume(r.weeks[0].vol)} para ${fmtVolume(r.weeks[r.weeks.length - 1].vol)}.` });
+      progressRedraw = (a) => renderChart(ch, r.weeks.map(w => ({ ms: w.ms, date: new Date(w.ms).toISOString(), y: w.vol, sub: `${w.n} ${pluralize(w.n, 'treino', 'treinos')}` })), { unit: 'kg', animate: false });
+    }
+    if(r.sess.length === 0) host.appendChild(el('p', 'hint', 'Nenhum treino deste modelo foi registrado dentro do período.'));
+    const act = el('div', 'plan-actions');
+    const reopen = el('button', 'btn ghost block', 'Reabrir este modelo');
+    reopen.type = 'button';
+    reopen.onclick = () => { p.status = 'open'; p.finishedAt = null; save(); toast('Modelo reaberto'); renderProgress(); };
+    act.appendChild(reopen);
+    host.appendChild(act);
+    if(anim) enterAnim(host, 0);
+  }
+  drawReport(true);
 }
 
 // ---------- MÉTRICAS DE EVOLUÇÃO ----------
@@ -2374,7 +2854,7 @@ function buildInsights(){
 
   // treino parado há muito tempo
   let worst = null;
-  data.days.forEach(day => {
+  activeDays().forEach(day => {
     const last = lastSessionForDay(day.id);
     if(!last) return;
     const ds = daysSince(last.date);
@@ -2517,17 +2997,17 @@ function renderProgress(){
   const root = $('#screen-progress');
   root.innerHTML = '';
   progressRedraw = null;
-  if(ui.view !== 'body' && ui.view !== 'lifts') ui.view = 'lifts';
-  root.appendChild(segmented([['lifts', 'Cargas'], ['body', 'Peso corporal']], ui.view, v => {
+  if(ui.view !== 'body' && ui.view !== 'lifts' && ui.view !== 'plans') ui.view = 'lifts';
+  root.appendChild(segmented([['lifts', 'Cargas'], ['body', 'Peso corporal'], ['plans', 'Modelos']], ui.view, v => {
     ui.view = v; saveUI();
     body.innerHTML = '';
     progressRedraw = null;
-    (v === 'body' ? renderBody : renderLifts)(body);
+    (v === 'body' ? renderBody : v === 'plans' ? renderPlansView : renderLifts)(body);
     enterAnim(body, 0);
   }, 'O que acompanhar'));
   const body = el('div', 'prog-body');
   root.appendChild(body);
-  (ui.view === 'body' ? renderBody : renderLifts)(body);
+  (ui.view === 'body' ? renderBody : ui.view === 'plans' ? renderPlansView : renderLifts)(body);
 }
 
 // ---------- PESO CORPORAL ----------
@@ -3280,7 +3760,7 @@ function updateCardioLive(force){
   if(cardio.mode === 'treadmill') $$('cvSpeed').textContent = cardio.speed.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
-const APP_VERSION = '6.3.0';
+const APP_VERSION = '6.4.0';
 
 // ---------- ATUALIZAÇÃO AUTOMÁTICA ----------
 function canReloadNow(){ return !logState && !$('#modalBg').classList.contains('show'); }
