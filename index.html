@@ -157,6 +157,7 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{ -webkit-appea
 .section-desc{ font-size:13px; color:var(--dim); line-height:1.45; margin:-4px 0 14px; }
 .group-title{ font:700 21px/1 var(--display); color:var(--dim); margin:26px 4px 10px; }
 .hint{ font-size:13px; line-height:1.5; color:var(--dim); margin:14px 2px 0; }
+.hint.warn{ color:var(--gold); }
 .foot{ font-size:12px; color:var(--faint); line-height:1.4; margin-top:10px; }
 .version{ margin:30px 0 0; text-align:center; font-size:12px; color:var(--faint); }
 .late-text{ color:var(--warn); }
@@ -207,7 +208,7 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{ -webkit-appea
 .hero-status{ margin-top:22px; font-size:14px; font-weight:600; color:var(--p); }
 .hero-ex{ margin-top:4px; font-size:14px; color:var(--dim); line-height:1.45; }
 .hero .btn{ margin-top:18px; }
-.hero-stats{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:18px; padding-top:16px; border-top:1px solid var(--line-2); }
+.hero-stats{ display:grid; grid-template-columns:repeat(var(--n,3),1fr); gap:8px; margin-top:18px; padding-top:16px; border-top:1px solid var(--line-2); }
 .hero-stats b{ display:block; font:700 30px/1 var(--display); }
 .hero-stats span{ font-size:12px; color:var(--dim); }
 .nudge{
@@ -563,6 +564,60 @@ body.has-rest .toast{ bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) 
 .plan-actions{ margin-top:8px; }
 .date-pair .field{ width:100%; max-width:100%; padding:0 8px; font-size:14px; }
 .plan-acts .quiet-danger{ grid-column:1 / -1; }
+
+
+
+/* ---- série atual em destaque ---- */
+.set{ transition:background-color .25s var(--ease), box-shadow .25s var(--ease); border-radius:14px; }
+.set.is-next{
+  margin-inline:-6px; padding-inline:6px;
+  background:color-mix(in srgb, var(--p) 16%, transparent);
+  box-shadow:0 0 0 2px color-mix(in srgb, var(--p) 75%, transparent);
+}
+.set.is-next .idx-n{ color:var(--p); }
+.set.is-next input{ background:var(--surface-3); }
+.ex.has-next .ex-name::after{
+  content:'agora'; margin-left:10px; padding:3px 9px; border-radius:99px; vertical-align:middle;
+  background:var(--p); color:#0E151C; font:700 11px/1.4 var(--font); letter-spacing:.08em; text-transform:uppercase;
+}
+.jump-now{
+  position:fixed; left:50%; transform:translateX(-50%); z-index:30;
+  bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 16px);
+  display:inline-flex; align-items:center; gap:6px; height:42px; padding:0 18px; border:0; border-radius:99px;
+  background:var(--p); color:#0E151C; font:700 14px var(--font);
+  box-shadow:0 6px 20px rgba(0,0,0,.45);
+}
+.jump-now[hidden]{ display:none; }
+body.has-rest .jump-now{ bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 100px); }
+
+/* ---- descanso por exercício ---- */
+.btn.icon-only{ padding:0; width:44px; flex:none; justify-content:center; }
+.rest-step{ display:flex; align-items:center; justify-content:center; gap:8px; margin:18px 0; }
+.rest-step b{ min-width:92px; text-align:center; font:700 40px/1 var(--display); }
+.rest-step .btn{ padding:0 12px; height:44px; }
+.cfg-ex-last{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.cfg-last-txt{ min-width:0; }
+.rest-chip{
+  flex:none; display:inline-flex; align-items:center; gap:5px; height:28px; padding:0 10px; border-radius:99px;
+  border:1px solid var(--line-2); background:transparent; color:var(--dim); font:600 12px var(--font);
+}
+.rest-chip svg{ flex:none; }
+
+/* ---- exercícios feitos x previstos ---- */
+.ex-missed{ padding:10px 0 4px; border-top:1px solid var(--line); font-size:12.5px; color:var(--dim); }
+.adh-big{ margin-bottom:14px; }
+.adh-pct{ display:flex; align-items:baseline; gap:10px; }
+.adh-pct b{ font:700 44px/1 var(--display); }
+.adh-pct em{ font-style:normal; font-size:13px; font-weight:600; color:var(--dim); }
+.adh-pct em.up{ color:var(--ok); } .adh-pct em.down{ color:var(--danger); }
+.adh-bar{ display:block; height:8px; margin:10px 0 6px; border-radius:4px; background:var(--surface-2); overflow:hidden; }
+.adh-bar i{ display:block; height:100%; border-radius:4px; background:var(--gold); }
+.adh-bar.sm{ height:5px; margin:8px 0 0; }
+.adh-row .row-main{ min-width:0; }
+.adh-foot b{ color:var(--text); }
+
+.ex-actions .btn{ white-space:nowrap; }
+.ex-actions .btn.quiet.grow{ flex:1 1 auto; }
 
 </style>
 </head>
@@ -960,6 +1015,28 @@ function getCleanEntries(){
     .filter(e => e.sets.length > 0);
 }
 
+// ---------- exercícios feitos x previstos ----------
+// Cada sessão guarda os exercícios previstos no treino (plannedIds) no momento em que foi salva.
+// Sessões antigas não têm esse dado e ficam de fora das contas de aderência.
+function plannedIdsFor(dayId){ const d = dayById(dayId); return d ? d.exercises.map(e => e.id) : []; }
+function sessionPlan(sess){
+  if(!sess.plannedIds || !sess.plannedIds.length) return null;
+  const doneIds = new Set(sess.entries.map(e => e.exerciseId));
+  const missed = sess.plannedIds.filter(id => !doneIds.has(id));
+  return { planned: sess.plannedIds.length, done: sess.plannedIds.length - missed.length, missed };
+}
+function adherenceOf(sessions){
+  let planned = 0, done = 0, n = 0;
+  sessions.forEach(s => { const sp = sessionPlan(s); if(sp){ planned += sp.planned; done += sp.done; n++; } });
+  return n ? { planned, done, sessions: n, pct: Math.round(done / planned * 100) } : null;
+}
+function exerciseNameById(id){
+  for(const d of data.days){ const e = d.exercises.find(x => x.id === id); if(e) return e.name; }
+  return '(exercício removido)';
+}
+// descanso padrão do exercício (ou o geral, se ele não tiver um próprio)
+function restFor(ex){ return ex && ex.rest > 0 ? ex.rest : (data.defaultRestSeconds || 90); }
+
 // ---------- AGENDA ----------
 // Retorna o dayId previsto pra uma data (ou null), dependendo do modo de agenda ativo.
 // Semanal: fixo por dia da semana. Sequência: só prevê hoje e o futuro, a partir da última sessão real.
@@ -1258,9 +1335,24 @@ setInterval(() => {
   checkStaleWorkout();
 }, 1000);
 
+let cardioHiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
-  if(document.hidden){ updateLockScreen(true); return; }
-  if(cardio){ requestWake(); updateCardioLive(true); }
+  if(document.hidden){
+    if(cardio && cardio.mode === 'outdoor' && cardio.runSince) cardioHiddenAt = Date.now();
+    updateLockScreen(true); return;
+  }
+  if(cardio){
+    if(cardioHiddenAt && cardio.mode === 'outdoor' && cardio.runSince){
+      const away = (Date.now() - cardioHiddenAt) / 1000;
+      if(away > 15){
+        cardio.bgSec = (cardio.bgSec || 0) + away; saveCardioActive();
+        stopGeo(); startGeo(); // o Chrome pode ter pausado o GPS com a tela apagada
+        toast('O GPS pausa com a tela apagada: o trecho sem sinal foi estimado em linha reta.', { duration: 6000 });
+      }
+    }
+    cardioHiddenAt = 0;
+    requestWake(); updateCardioLive(true);
+  }
   if(restTimer.running && Date.now() >= restTimer.endTime) onRestTimerEnd();
   checkStaleWorkout();
 });
@@ -1364,7 +1456,7 @@ function askStaleDetails(){
       const when = isoDateOnly(chosen) === isoDateOnly(started) ? started : chosen;
       data.sessions.push({
         id: uid(), dayId: logState.dayId, date: when.toISOString(),
-        durationSeconds: totalMin * 60, entries: getCleanEntries()
+        durationSeconds: totalMin * 60, entries: getCleanEntries(), plannedIds: plannedIdsFor(logState.dayId)
       });
       save();
       clearDraft();
@@ -1394,6 +1486,7 @@ function setNav(name, opts){
   opts = opts || {};
   const prev = currentNav;
   currentNav = name;
+  if(name !== 'log'){ const jb = document.getElementById('jumpNow'); if(jb) jb.hidden = true; if(jumpObserver){ jumpObserver.disconnect(); jumpObserver = null; } }
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   const screen = $(`#screen-${name}`);
   screen.classList.add('active');
@@ -1614,7 +1707,9 @@ function renderHome(){
       if(doneSession.durationSeconds) stats.push([fmtDurationText(doneSession.durationSeconds), 'duração']);
       stats.push([String(sets), pluralize(sets, 'série', 'séries')]);
       stats.push([fmtVolume(sessionVolume(doneSession)), 'volume']);
-      inner += `<div class="hero-stats">${stats.map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>`;
+      const hsp = sessionPlan(doneSession);
+      if(hsp) stats.unshift([`${hsp.done}/${hsp.planned}`, 'exercícios']);
+      inner += `<div class="hero-stats" style="--n:${stats.length}">${stats.map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>`;
     } else {
       inner += `<p class="hero-ex">${esc(preview)}</p>
         <button class="btn primary block" id="heroStart">${icon('play', 18)}${kind === 'progress' ? 'Continuar treino' : 'Iniciar treino'}</button>`;
@@ -1679,6 +1774,63 @@ function syncLogEntries(day){
   logState.entries = logState.entries.filter(e => day.exercises.some(ex => ex.id === e.exerciseId));
 }
 
+// Ao tocar num campo de carga/repetição, o valor antigo some (fica de dica cinza) para já digitar o novo.
+// Se sair sem digitar nada, o valor anterior volta.
+function clearOnFocus(inp){
+  let typed = false, original = '', ph = '';
+  inp.addEventListener('focus', () => {
+    typed = false; original = inp.value; ph = inp.placeholder;
+    if(original !== ''){ inp.placeholder = original; inp.value = ''; }
+  });
+  inp.addEventListener('input', () => { typed = true; });
+  inp.addEventListener('blur', () => {
+    if(!typed && inp.value === '' && original !== '') inp.value = original;
+    inp.placeholder = ph;
+    original = '';
+  });
+}
+
+// botão flutuante "Série atual", visível só quando a série em destaque está fora da tela
+let jumpObserver = null;
+function ensureJumpButton(){
+  let b = document.getElementById('jumpNow');
+  if(!b){
+    b = document.createElement('button');
+    b.id = 'jumpNow'; b.type = 'button'; b.className = 'jump-now'; b.hidden = true;
+    (document.getElementById('app') || document.body).appendChild(b);
+  }
+  return b;
+}
+
+// descanso próprio de um exercício
+function openRestSheet(ex, onDone){
+  const def = data.defaultRestSeconds || 90;
+  let v = restFor(ex);
+  showModal(`
+    <h3>Descanso: ${esc(ex.name)}</h3>
+    <p class="sheet-text">Tempo de descanso deste exercício. O cronômetro usa esse valor depois de cada série dele.</p>
+    <div class="rest-step">
+      <button type="button" class="btn ghost" data-d="-15">−15</button>
+      <button type="button" class="btn ghost" data-d="-5">−5</button>
+      <b id="rsV"></b>
+      <button type="button" class="btn ghost" data-d="5">+5</button>
+      <button type="button" class="btn ghost" data-d="15">+15</button>
+    </div>
+    <button class="btn primary block" id="rsSave">Salvar</button>
+    <button class="btn ghost block" id="rsDef">Usar o padrão geral (${esc(fmtElapsed(def))})</button>
+  `, (m) => {
+    const out = m.querySelector('#rsV');
+    const paint = () => { out.textContent = fmtElapsed(v); };
+    paint();
+    m.querySelectorAll('[data-d]').forEach(b => { b.onclick = () => { v = Math.max(10, Math.min(1200, v + parseInt(b.dataset.d, 10))); paint(); }; });
+    m.querySelector('#rsSave').onclick = () => {
+      if(v === def) delete ex.rest; else ex.rest = v;
+      save(); closeModal(); if(onDone) onDone();
+    };
+    m.querySelector('#rsDef').onclick = () => { delete ex.rest; save(); closeModal(); if(onDone) onDone(); };
+  });
+}
+
 function renderLog(){
   const root = $('#screen-log');
   root.innerHTML = '';
@@ -1692,13 +1844,39 @@ function renderLog(){
 
   const prog = el('div', 'log-progress', '<div class="bar"><i></i></div><span></span>');
   root.appendChild(prog);
+
+  // série atual: a primeira ainda sem preenchimento, em todo o treino
+  let nextRow = null;
+  const jump = ensureJumpButton();
+  const watchNext = () => {
+    if(jumpObserver){ jumpObserver.disconnect(); jumpObserver = null; }
+    jump.hidden = true;
+    if(!nextRow || typeof IntersectionObserver === 'undefined') return;
+    jumpObserver = new IntersectionObserver(entries => {
+      const en = entries[entries.length - 1];
+      if(currentNav !== 'log' || en.isIntersecting){ jump.hidden = true; return; }
+      const above = en.boundingClientRect.top < 0;
+      jump.innerHTML = `${icon(above ? 'up' : 'down', 18)}Série atual`;
+      jump.hidden = false;
+    }, { threshold: 0.6 });
+    jumpObserver.observe(nextRow);
+  };
+  jump.onclick = () => { if(nextRow && nextRow.isConnected) nextRow.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }); };
+  const markNext = () => {
+    const first = [...root.querySelectorAll('.set')].find(r => r._set && !setIsFilled(r._set)) || null;
+    if(first === nextRow && (!nextRow || nextRow.isConnected)) return;
+    if(nextRow){ nextRow.classList.remove('is-next'); const ob = nextRow.closest('.ex'); if(ob) ob.classList.remove('has-next'); }
+    nextRow = first;
+    if(nextRow){ nextRow.classList.add('is-next'); const nb = nextRow.closest('.ex'); if(nb) nb.classList.add('has-next'); }
+    watchNext();
+  };
   const updateProgress = () => {
+    markNext();
     const total = day.exercises.length;
     const filled = logState.entries.filter(e => e.sets.some(setIsFilled)).length;
     prog.querySelector('i').style.width = total ? `${Math.round(filled / total * 100)}%` : '0%';
     prog.querySelector('span').textContent = total ? `${filled} de ${total} ${pluralize(total, 'exercício', 'exercícios')}` : 'Sem exercícios';
   };
-  updateProgress();
 
   if(day.exercises.length === 0){
     root.appendChild(emptyState('Este treino ainda não tem exercícios', 'Adicione os exercícios em Ajustes para registrar as séries.', 'Abrir ajustes', () => setNav('config')));
@@ -1733,6 +1911,7 @@ function renderLog(){
       entry.sets.forEach((set, idx) => {
         const prevSet = prevSets[idx] || prevSets[prevSets.length - 1] || null;
         const row = el('div', 'set');
+        row._set = set;
         row.innerHTML = `
           <div class="idx"><span class="idx-n">${idx + 1}</span><span class="idx-star">${icon('star', 20)}</span></div>
           <button type="button" class="prev"${prevSet ? '' : ' disabled'} aria-label="Usar os valores da última vez">${prevSet ? `${fmtW(prevSet.weight)}×${prevSet.reps !== '' && prevSet.reps != null ? esc(prevSet.reps) : '–'}` : '–'}</button>
@@ -1740,6 +1919,7 @@ function renderLog(){
           <input type="number" inputmode="numeric" step="1" placeholder="${prevSet && prevSet.reps !== '' && prevSet.reps != null ? esc(prevSet.reps) : ''}" value="${esc(set.reps)}" aria-label="Repetições, série ${idx + 1}">
           <button type="button" class="rm" aria-label="Remover série ${idx + 1}">${icon('close', 18)}</button>`;
         const [wIn, rIn] = row.querySelectorAll('input');
+        clearOnFocus(wIn); clearOnFocus(rIn);
         const refresh = () => {
           const pr = isPR(set);
           if(pr && !row.classList.contains('is-pr') && navigator.vibrate) navigator.vibrate(18);
@@ -1774,18 +1954,32 @@ function renderLog(){
       entry.sets.push(newSet(ex.id, entry.sets.length, entry.sets));
       renderSets(true);
       saveDraft(); updateProgress();
-      startRestTimer(data.defaultRestSeconds || 90);
+      startRestTimer(restFor(ex));
     };
-    const restBtn = el('button', 'btn quiet', `${icon('timer', 18)}Descanso`);
+    const restBtn = el('button', 'btn quiet', '');
     restBtn.type = 'button';
-    restBtn.onclick = () => startRestTimer(data.defaultRestSeconds || 90);
+    const paintRest = () => { restBtn.innerHTML = `${icon('timer', 18)}${esc(fmtElapsed(restFor(ex)))}`; restBtn.setAttribute('aria-label', `Iniciar descanso de ${fmtElapsed(restFor(ex))}`); };
+    paintRest();
+    restBtn.onclick = () => startRestTimer(restFor(ex));
+    const restEdit = el('button', 'btn quiet icon-only', icon('settings', 18));
+    restEdit.type = 'button';
+    restEdit.setAttribute('aria-label', `Mudar o descanso de ${ex.name}`);
+    restEdit.onclick = () => openRestSheet(ex, paintRest);
 
     const actions = el('div', 'ex-actions');
     actions.appendChild(addBtn);
     actions.appendChild(restBtn);
+    actions.appendChild(restEdit);
     block.appendChild(actions);
     root.appendChild(block);
   });
+
+  nextRow = null; markNext();
+  // ao reabrir um treino em andamento, leva até a série em que você parou
+  if(nextRow && logState.entries.some(e => e.sets.some(setIsFilled))){
+    const target = nextRow;
+    setTimeout(() => { if(target.isConnected && currentNav === 'log' && target.scrollIntoView) target.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }); }, 450);
+  }
 
   const saveBtn = el('button', 'btn primary block save', 'Salvar treino');
   saveBtn.onclick = saveLog;
@@ -1807,12 +2001,14 @@ function saveLog(){
   const cleanEntries = getCleanEntries();
   if(cleanEntries.length === 0){ toast('Preencha ao menos uma série'); return; }
   const records = countNewRecords(cleanEntries); // antes de gravar, pra comparar com o histórico
-  const session = { id: uid(), dayId: logState.dayId, date: new Date().toISOString(), entries: cleanEntries };
+  const session = { id: uid(), dayId: logState.dayId, date: new Date().toISOString(), entries: cleanEntries, plannedIds: plannedIdsFor(logState.dayId) };
   if(logState.startedAt) session.durationSeconds = Math.round((Date.now() - logState.startedAt) / 1000);
   data.sessions.push(session);
   save();
   clearDraft();
-  toast(records ? `Treino salvo, com ${records} ${pluralize(records, 'recorde novo', 'recordes novos')}` : 'Treino salvo');
+  const sp = sessionPlan(session);
+  const partial = sp && sp.done < sp.planned ? ` (${sp.done} de ${sp.planned} exercícios)` : '';
+  toast((records ? `Treino salvo, com ${records} ${pluralize(records, 'recorde novo', 'recordes novos')}` : 'Treino salvo') + partial);
   logState = null;
   setNav('home');
 }
@@ -1899,7 +2095,8 @@ function renderHistory(){
     const item = el('div', 'sess');
     item.style.setProperty('--p', day ? plateColor(day) : 'var(--faint)');
 
-    const metaParts = [`${sess.entries.length} ${pluralize(sess.entries.length, 'exercício', 'exercícios')}`, `${sets} ${pluralize(sets, 'série', 'séries')}`];
+    const sp = sessionPlan(sess);
+    const metaParts = [sp && sp.done < sp.planned ? `${sp.done} de ${sp.planned} exercícios` : `${sess.entries.length} ${pluralize(sess.entries.length, 'exercício', 'exercícios')}`, `${sets} ${pluralize(sets, 'série', 'séries')}`];
     if(sess.durationSeconds) metaParts.push(fmtDurationText(sess.durationSeconds));
     if(ords[sess.id]) metaParts.push(`${ords[sess.id]}ª vez`);
 
@@ -1917,7 +2114,8 @@ function renderHistory(){
     }).join('');
 
     const body = el('div', 'sess-body');
-    body.innerHTML = `<div class="sess-inner">${exLines}<button type="button" class="btn quiet-danger del">${icon('trash', 18)}Excluir sessão</button></div>`;
+    const missedTxt = sp && sp.missed.length ? `<div class="ex-missed">Ficaram de fora: ${sp.missed.map(id => esc(exerciseNameById(id))).join(', ')}</div>` : '';
+    body.innerHTML = `<div class="sess-inner">${exLines}${missedTxt}<button type="button" class="btn quiet-danger del">${icon('trash', 18)}Excluir sessão</button></div>`;
 
     head.onclick = () => {
       const open = item.classList.toggle('open');
@@ -2030,9 +2228,12 @@ function openDayDetail(dateObj, scheduledDay, sessions, isFuture, isToday){
         return `<div class="ex-line"><span class="ex-line-name">${esc(ex ? ex.name : '(exercício removido)')}</span>
           <span class="pills">${entry.sets.map(s => `<span class="pill">${esc(fmtW(s.weight))}×${esc(s.reps !== '' && s.reps != null ? s.reps : '–')}</span>`).join('')}</span></div>`;
       }).join('');
+      const sp = sessionPlan(sess);
+      const sub = [sess.durationSeconds ? fmtDurationText(sess.durationSeconds) : 'Treino feito', sp ? `${sp.done} de ${sp.planned} exercícios` : ''].filter(Boolean).join(' · ');
+      const missedTxt = sp && sp.missed.length ? `<div class="ex-missed">Ficaram de fora: ${sp.missed.map(id => esc(exerciseNameById(id))).join(', ')}</div>` : '';
       return `<div class="day-detail">
         <div class="day-detail-head">${day ? plateSVG(day, 40) : ''}<div><div class="row-t">${esc(nm.main)}</div>
-        <div class="row-s">${sess.durationSeconds ? esc(fmtDurationText(sess.durationSeconds)) : 'Treino feito'}</div></div></div>${lines}</div>`;
+        <div class="row-s">${esc(sub)}</div></div></div>${lines}${missedTxt}</div>`;
     }).join('');
   } else if((isFuture || isToday) && scheduledDay){
     body = `<p class="sheet-text">Planejado: <b>${esc(scheduledDay.name)}</b></p>`;
@@ -2173,7 +2374,14 @@ function renderConfig(){
       row.appendChild(rm);
       wrapEx.appendChild(row);
       const ld = lastDoneText(ex.id);
-      wrapEx.appendChild(el('div', 'cfg-ex-last', ld ? esc(ld.text) : 'Ainda não registrado'));
+      const lastRow = el('div', 'cfg-ex-last');
+      lastRow.appendChild(el('span', 'cfg-last-txt', ld ? esc(ld.text) : 'Ainda não registrado'));
+      const rb = el('button', 'rest-chip', `${icon('timer', 14)}${ex.rest > 0 ? esc(fmtElapsed(ex.rest)) : 'padrão ' + esc(fmtElapsed(data.defaultRestSeconds || 90))}`);
+      rb.type = 'button';
+      rb.setAttribute('aria-label', `Descanso de ${ex.name}`);
+      rb.onclick = () => openRestSheet(ex, () => renderConfig());
+      lastRow.appendChild(rb);
+      wrapEx.appendChild(lastRow);
       g.appendChild(wrapEx);
     });
 
@@ -2337,7 +2545,7 @@ function renderConfig(){
     }
 
     // --- Descanso ---
-    const rest = cfgSection('Cronômetro de descanso', 'Tempo padrão entre as séries. Funciona melhor com o app aberto; a tela pode ficar bloqueada.');
+    const rest = cfgSection('Cronômetro de descanso', 'Tempo padrão entre as séries, usado nos exercícios sem descanso próprio (ajuste cada exercício abaixo, no botão do relógio). Funciona melhor com o app aberto; a tela pode ficar bloqueada.');
     const stepper = el('div', 'stepper');
     const dec = el('button', 'icon-btn solid', icon('minus', 20));
     const inc = el('button', 'icon-btn solid', icon('plus', 20));
@@ -2612,7 +2820,8 @@ function planReport(p){
     const d = new Date(t); d.setDate(d.getDate() + 7); t = d.getTime();
   }
   sess.forEach(x => { const w = weeks.find(b => b.ms === weekStart(new Date(x.date).getTime())); if(w){ w.vol += sessionVolume(x); w.n++; } });
-  return { days, sess, s, e, nDays, planned, adherence: planned ? Math.min(100, Math.round(sess.length / planned * 100)) : null, volume, time, exs, prs, weeks };
+  const exAdh = adherenceOf(sess);
+  return { exAdh, days, sess, s, e, nDays, planned, adherence: planned ? Math.min(100, Math.round(sess.length / planned * 100)) : null, volume, time, exs, prs, weeks };
 }
 
 function renderPlansView(root){
@@ -2655,6 +2864,7 @@ function renderPlansView(root){
     const k = el('section', 'summary');
     k.innerHTML = `<div class="kpis">${cells.map(c => `<div class="kpi"><span class="kpi-v">${esc(c.v)}</span><span class="kpi-l">${esc(c.l)}${c.d}</span></div>`).join('')}</div>`;
     host.appendChild(k);
+    if(r.exAdh) host.appendChild(el('p', 'foot adh-foot', `Exercícios feitos: <b>${r.exAdh.pct}%</b> dos previstos (${r.exAdh.done} de ${r.exAdh.planned}, em ${r.exAdh.sessions} ${pluralize(r.exAdh.sessions, 'treino', 'treinos')} com esse registro).`));
 
     if(r.exs.length){
       const sec = el('section', 'sec');
@@ -2894,8 +3104,22 @@ function buildInsights(){
   const curV = sumVol(today0 - 6 * DAY_MS, today0 + DAY_MS), prevV = sumVol(today0 - 13 * DAY_MS, today0 - 6 * DAY_MS);
   const dv = pct(curV, prevV);
   if(dv !== null && Math.abs(dv) >= 10){
+    const inWin = (from, to) => data.sessions.filter(s => { const t = new Date(s.date).getTime(); return t >= from && t < to; });
+    const aC = adherenceOf(inWin(today0 - 6 * DAY_MS, today0 + DAY_MS)), aP = adherenceOf(inWin(today0 - 13 * DAY_MS, today0 - 6 * DAY_MS));
+    const fewer = dv < 0 && aC && aP && aC.pct <= aP.pct - 10;
     out.push({ kind: dv > 0 ? 'up' : 'down', rank: 5, title: `Volume ${dv > 0 ? 'subiu' : 'caiu'} ${Math.abs(dv)}% na semana`,
-      text: `${fmtVolume(curV)} nos últimos 7 dias, contra ${fmtVolume(prevV)} nos 7 anteriores.` });
+      text: `${fmtVolume(curV)} nos últimos 7 dias, contra ${fmtVolume(prevV)} nos 7 anteriores.${fewer ? ` Parte da queda vem de exercícios que ficaram de fora: você fez ${aC.pct}% dos previstos, contra ${aP.pct}%.` : ''}` });
+  }
+
+  // exercício que costuma ficar de fora
+  const recentPlanned = data.sessions.filter(s => sessionPlan(s) && now - new Date(s.date).getTime() <= 45 * DAY_MS);
+  const skipN = {}, planN = {};
+  recentPlanned.forEach(s => { const sp = sessionPlan(s); s.plannedIds.forEach(id => { planN[id] = (planN[id] || 0) + 1; }); sp.missed.forEach(id => { skipN[id] = (skipN[id] || 0) + 1; }); });
+  let worstSkip = null;
+  Object.keys(skipN).forEach(id => { const n = skipN[id], t = planN[id]; if(n >= 3 && n / t >= 0.4 && (!worstSkip || n > worstSkip.n)) worstSkip = { id, n, t }; });
+  if(worstSkip){
+    out.push({ kind: 'skip', rank: 3, exId: worstSkip.id, title: `${exerciseNameById(worstSkip.id)} ficou de fora ${worstSkip.n} ${pluralize(worstSkip.n, 'vez', 'vezes')}`,
+      text: `Em ${worstSkip.n} dos últimos ${worstSkip.t} treinos em que estava previsto. Se não cabe no treino, vale mudar a ordem ou tirá-lo.` });
   }
 
   // constância
@@ -2912,7 +3136,7 @@ function buildInsights(){
   return out.filter(i => { used[i.kind] = (used[i.kind] || 0) + 1; return used[i.kind] <= (cap[i.kind] || 1); }).slice(0, 5);
 }
 
-const INSIGHT_ICON = { pr: 'star', stall: 'flat', idle: 'calendar', up: 'arrowUp', down: 'arrowDown', freq: 'check' };
+const INSIGHT_ICON = { pr: 'star', stall: 'flat', idle: 'calendar', up: 'arrowUp', down: 'arrowDown', freq: 'check', skip: 'flat' };
 
 // ---------- GRÁFICO ----------
 function niceTicks(min, max, count){
@@ -3126,9 +3350,10 @@ function renderLifts(root){
     const to = prev ? to0 - days * DAY_MS : to0;
     return [to - days * DAY_MS, to];
   };
+  const sessionsIn = win => win ? data.sessions.filter(s => { const t = new Date(s.date).getTime(); return t >= win[0] && t < win[1]; }) : [];
   const statsFor = win => {
     if(!win) return null;
-    const ss = data.sessions.filter(s => { const t = new Date(s.date).getTime(); return t >= win[0] && t < win[1]; });
+    const ss = sessionsIn(win);
     return {
       count: ss.length,
       volume: ss.reduce((a, s) => a + sessionVolume(s), 0),
@@ -3151,6 +3376,44 @@ function renderLifts(root){
       ${prev ? `<p class="foot">Variação em relação aos ${ui.period} dias anteriores.</p>` : ''}`;
   }
   renderSummary();
+
+  // --- exercícios feitos x previstos ---
+  const adhSec = el('section', 'sec adh');
+  root.appendChild(adhSec);
+  function renderAdherence(){
+    const curW = windowFor(ui.period, false), prevW = windowFor(ui.period, true);
+    const curS = sessionsIn(curW), cur = adherenceOf(curS), prev = prevW ? adherenceOf(sessionsIn(prevW)) : null;
+    adhSec.innerHTML = '<h2 class="section-title">Exercícios feitos</h2><p class="section-desc">Dos exercícios previstos em cada treino, quantos você fez.</p>';
+    if(!cur){
+      adhSec.appendChild(el('p', 'hint', 'Nos próximos treinos que você salvar, o app conta quantos exercícios previstos foram feitos e mostra aqui.'));
+      return;
+    }
+    const delta = prev ? cur.pct - prev.pct : null;
+    const dTxt = delta === null || delta === 0 ? '' : `<em class="${delta > 0 ? 'up' : 'down'}">${delta > 0 ? '+' : '−'}${Math.abs(delta)} pontos</em>`;
+    const big = el('div', 'adh-big');
+    big.innerHTML = `<div class="adh-pct"><b>${cur.pct}%</b>${dTxt}</div>
+      <div class="adh-bar" role="img" aria-label="${cur.pct}% dos exercícios previstos feitos"><i style="width:${cur.pct}%"></i></div>
+      <p class="foot">${cur.done} de ${cur.planned} ${pluralize(cur.planned, 'exercício previsto', 'exercícios previstos')} em ${cur.sessions} ${pluralize(cur.sessions, 'treino', 'treinos')}.${prev ? ` Período anterior: ${prev.pct}%.` : ''}</p>`;
+    adhSec.appendChild(big);
+    // por treino
+    const byDay = {};
+    curS.forEach(s => { if(sessionPlan(s)){ (byDay[s.dayId] = byDay[s.dayId] || []).push(s); } });
+    const list = el('div', 'rows');
+    Object.keys(byDay).forEach(dayId => {
+      const day = dayById(dayId), a = adherenceOf(byDay[dayId]);
+      const missCount = {};
+      byDay[dayId].forEach(s => sessionPlan(s).missed.forEach(id => { missCount[id] = (missCount[id] || 0) + 1; }));
+      const top = Object.keys(missCount).sort((x, y) => missCount[y] - missCount[x])[0];
+      const r = el('div', 'row adh-row');
+      r.innerHTML = `<span class="row-main"><span class="row-t">${esc(day ? splitName(day.name).main : '(treino removido)')}</span>
+        <span class="row-s">${a.done} de ${a.planned} em ${a.sessions} ${pluralize(a.sessions, 'treino', 'treinos')}${top ? ` · mais ficou de fora: ${esc(exerciseNameById(top))} (${missCount[top]}x)` : ''}</span>
+        <span class="adh-bar sm"><i style="width:${a.pct}%"></i></span></span>
+        <span class="since"><span class="n">${a.pct}</span><span class="u">%</span></span>`;
+      list.appendChild(r);
+    });
+    adhSec.appendChild(list);
+  }
+  renderAdherence();
 
   // --- destaques ---
   const insights = buildInsights();
@@ -3259,7 +3522,7 @@ function renderLifts(root){
 
   const metricSeg = segmented([['load', 'Carga'], ['e1rm', '1RM est.'], ['volume', 'Volume']], ui.metric, v => { ui.metric = v; saveUI(); renderDetail(true); }, 'Métrica do gráfico');
   metricBox.appendChild(metricSeg);
-  periodBox.appendChild(segmented([[30, '30 dias'], [90, '3 meses'], [180, '6 meses'], [0, 'Tudo']], ui.period, v => { ui.period = v; saveUI(); renderSummary(); renderDetail(true); }, 'Período'));
+  periodBox.appendChild(segmented([[30, '30 dias'], [90, '3 meses'], [180, '6 meses'], [0, 'Tudo']], ui.period, v => { ui.period = v; saveUI(); renderSummary(); renderAdherence(); renderDetail(true); }, 'Período'));
   renderDetail(true);
   requestAnimationFrame(() => {
     const on = chips.querySelector('.chip[aria-pressed="true"]');
@@ -3370,14 +3633,8 @@ function cardioSpeedNow(){
   if(!cardio) return 0;
   if(cardio.mode === 'treadmill') return cardio.runSince ? cardio.speed : 0;
   if(!cardio.runSince) return 0;
-  const t = cardioElapsed(), r = cardio.route;
-  if(r.length < 2) return 0;
-  const last = r[r.length - 1];
-  if(t - last[2] > 15) return 0; // sem sinal recente
-  let i = r.length - 2;
-  while(i > 0 && last[2] - r[i][2] < 20) i--;
-  const dt = last[2] - r[i][2];
-  return dt > 0 ? (last[3] - r[i][3]) / dt * 3.6 : 0;
+  if(cardio.spd == null || cardioElapsed() - (cardio.spdT || 0) > 8) return 0; // sem fix recente
+  return Math.max(0, cardio.spd) * 3.6;
 }
 
 function haversine(lat1, lon1, lat2, lon2){
@@ -3388,6 +3645,84 @@ function haversine(lat1, lon1, lat2, lon2){
 }
 
 // ---------- GPS ----------
+// Como a distância é medida (o GPS do celular "treme" e isso inflava/encurtava tudo):
+//  1. fixes com precisão pior que 25 m são ignorados (o primeiro precisa de ≤ 15 m);
+//  2. as posições passam por um filtro de Kalman, que tira o zigue-zague do traçado;
+//  3. saltos impossíveis (> 9 m/s) são descartados como erro de GPS;
+//  4. a distância usa a velocidade medida pelo chip (efeito Doppler), muito mais exata que
+//     subtrair posições; parado = não soma nada. Se o Doppler faltar, usa a posição filtrada;
+//  5. trechos sem sinal (tela apagada etc.) entram em linha reta se forem plausíveis.
+const GPS = { MAX_ACC: 25, FIRST_ACC: 15, GOOD_ACC: 12, MAX_SPEED: 9, STOP_SPEED: 0.6, KF_Q: 4, MIN_STEP: 4, GAP_S: 8, STALE_MS: 20000 };
+
+function gpsStep(c, f, t){
+  // f = { lat, lon, acc, speed, ts }   t = segundos de corrida ativa
+  const g = c.gps = c.gps || { ok: 0, weak: 0, out: 0, gapSec: 0, weakRun: 0, outRun: 0 };
+  const acc = Math.max(1, f.acc || 99);
+  const needAcc = (!c.kf && c.route.length === 0 && t < 45) ? GPS.FIRST_ACC : GPS.MAX_ACC;
+  if(acc > needAcc){ g.weak++; g.weakRun++; return 'weak'; }
+  g.weakRun = 0;
+  let k = c.kf;
+  if(k && f.ts <= k.ts) return 'old';
+  if(k){
+    const dtk = Math.max(0.5, (f.ts - k.ts) / 1000);
+    const jump = haversine(k.lat, k.lon, f.lat, f.lon);
+    if(dtk <= 6 && jump > GPS.MAX_SPEED * dtk + 2 * acc + 2 * Math.sqrt(k.v)){
+      g.out++; g.outRun++;
+      if(g.outRun < 3) return 'outlier';
+      // 3 leituras seguidas concordam no lugar novo: o antigo é que estava errado → recomeça daqui
+      c.kf = null; c.lastFix = null; k = null;
+    }
+  }
+  g.outRun = 0;
+  if(!k){
+    k = c.kf = { lat: f.lat, lon: f.lon, v: acc * acc, ts: f.ts };
+  } else {
+    k.v += Math.max(0, (f.ts - k.ts) / 1000) * GPS.KF_Q * GPS.KF_Q;
+    const K = k.v / (k.v + acc * acc);
+    k.lat += K * (f.lat - k.lat); k.lon += K * (f.lon - k.lon);
+    k.v = (1 - K) * k.v; k.ts = f.ts;
+  }
+  const P = { lat: k.lat, lon: k.lon }, lf = c.lastFix;
+  const sp = (typeof f.speed === 'number' && isFinite(f.speed) && f.speed >= 0 && f.speed < 20) ? f.speed : null;
+  let inc = 0, inst = 0;
+  if(!lf){
+    c.anchor = { lat: P.lat, lon: P.lon }; c.dop = 0;
+  } else {
+    const dtF = (f.ts - lf.ts) / 1000;
+    const dLast = haversine(lf.lat, lf.lon, P.lat, P.lon);
+    if(dtF > GPS.GAP_S){
+      g.gapSec += dtF;
+      if(dLast / dtF <= 7) inc = dLast;          // trecho sem sinal: linha reta, se for plausível
+      c.anchor = { lat: P.lat, lon: P.lon }; c.dop = 0;
+      inst = dtF > 0 ? inc / dtF : 0;
+    } else if(sp !== null){
+      const sAvg = lf.spd != null ? (sp + lf.spd) / 2 : sp;
+      inc = sAvg < GPS.STOP_SPEED ? 0 : sAvg * dtF;
+      c.dop = (c.dop || 0) + inc;
+      const d = haversine(c.anchor.lat, c.anchor.lon, P.lat, P.lon);
+      if(d >= 20){
+        if(c.dop < d * 0.5) inc += d - c.dop;      // Doppler diz que parou, mas a posição andou: confia na posição
+        c.anchor = { lat: P.lat, lon: P.lon }; c.dop = 0;
+      } else if(c.dop > 150){ c.anchor = { lat: P.lat, lon: P.lon }; c.dop = 0; }
+      inst = sp < GPS.STOP_SPEED ? 0 : sp;
+    } else {
+      const d = haversine(c.anchor.lat, c.anchor.lon, P.lat, P.lon);
+      if(d >= Math.max(12, 2 * Math.sqrt(k.v))){ inc = d; c.anchor = { lat: P.lat, lon: P.lon }; }
+      inst = dtF > 0 ? dLast / dtF : 0;
+      if(inst < 0.5) inst = 0;
+    }
+  }
+  c.distM += inc;
+  c.spd = c.spd == null ? inst : 0.7 * c.spd + 0.3 * inst; c.spdT = t;
+  c.lastFix = { lat: P.lat, lon: P.lon, t, ts: f.ts, spd: sp };
+  g.ok++;
+  const lr = c.route[c.route.length - 1];
+  if(!lr || haversine(lr[0], lr[1], P.lat, P.lon) >= GPS.MIN_STEP){
+    c.route.push([Math.round(P.lat * 1e5) / 1e5, Math.round(P.lon * 1e5) / 1e5, Math.round(t), Math.round(c.distM)]);
+  }
+  return 'ok';
+}
+
 function startGeo(){
   if(cardioWatch !== null) return;
   if(!navigator.geolocation){ cardioGeo = 'indisponível neste aparelho'; return; }
@@ -3407,22 +3742,13 @@ function onGeoErr(err){
 function onGeo(pos){
   if(!cardio || cardio.mode !== 'outdoor') return;
   const c = pos.coords, acc = c.accuracy || 99;
-  cardioGeo = acc <= 20 ? `sinal bom (±${Math.round(acc)} m)` : acc <= 40 ? `sinal médio (±${Math.round(acc)} m)` : `sinal fraco (±${Math.round(acc)} m)`;
-  if(!cardio.runSince || acc > 40){ updateCardioLive(); return; }
-  const t = cardioElapsed(), lat = c.latitude, lon = c.longitude, p = cardio.lastFix;
-  const push = () => cardio.route.push([Math.round(lat * 1e5) / 1e5, Math.round(lon * 1e5) / 1e5, Math.round(t), Math.round(cardio.distM)]);
-  if(!p){
-    cardio.lastFix = { lat, lon, t };
-    push();
-  } else {
-    const d = haversine(p.lat, p.lon, lat, lon), dt = Math.max(0.5, t - p.t);
-    // ignora tremida parada e saltos impossíveis (> 43 km/h)
-    if(d >= Math.max(3, acc * 0.25) && d / dt <= 12){
-      cardio.distM += d;
-      cardio.lastFix = { lat, lon, t };
-      push();
-    }
-  }
+  const label = acc <= GPS.GOOD_ACC ? 'bom' : acc <= GPS.MAX_ACC ? 'médio' : 'fraco';
+  if(!cardio.runSince){ cardioGeo = `sinal ${label} (±${Math.round(acc)} m)`; updateCardioLive(); return; }
+  if(pos.timestamp && Date.now() - pos.timestamp > GPS.STALE_MS) return; // leitura velha em cache
+  const r = gpsStep(cardio, { lat: c.latitude, lon: c.longitude, acc, speed: c.speed, ts: pos.timestamp || Date.now() }, cardioElapsed());
+  cardioGeo = r === 'weak'
+    ? (cardio.route.length === 0 ? `procurando sinal bom (±${Math.round(acc)} m)…` : `sinal fraco (±${Math.round(acc)} m): leitura ignorada`)
+    : `sinal ${label} (±${Math.round(acc)} m)`;
   if(Date.now() - cardioSaveAt > 5000){ cardioSaveAt = Date.now(); saveCardioActive(); }
   updateCardioLive();
 }
@@ -3442,13 +3768,14 @@ function releaseWake(){ try{ if(cardioWake) cardioWake.release(); }catch(e){} ca
 function startCardio(mode){
   const now = Date.now();
   cardio = { id: uid(), mode, startedAt: now, accMs: 0, runSince: now, lastTick: now,
-    speed: mode === 'treadmill' ? (ui.cardioSpeed || 8) : 0, distM: 0, route: [], lastFix: null };
+    speed: mode === 'treadmill' ? (ui.cardioSpeed || 8) : 0, distM: 0, route: [], lastFix: null, kf: null, anchor: null, dop: 0, spd: null, bgSec: 0 };
   saveCardioActive();
   if(mode === 'outdoor') startGeo();
   requestWake();
   syncKeepAlive();
   renderCardio();
 }
+function resetGpsTrack(c){ c.lastFix = null; c.kf = null; c.anchor = null; c.dop = 0; c.spd = null; if(c.gps){ c.gps.weakRun = 0; c.gps.outRun = 0; } }
 function pauseCardio(){
   if(!cardio || !cardio.runSince) return;
   cardioAdvance();
@@ -3459,7 +3786,7 @@ function pauseCardio(){
 function resumeCardio(){
   if(!cardio || cardio.runSince) return;
   const now = Date.now();
-  cardio.runSince = now; cardio.lastTick = now; cardio.lastFix = null;
+  cardio.runSince = now; cardio.lastTick = now; resetGpsTrack(cardio);
   saveCardioActive();
 }
 function endCardioState(){
@@ -3473,16 +3800,32 @@ function restoreCardio(){
   const c = loadCardioActive();
   if(!c) return;
   cardio = c;
-  if(cardio.runSince) cardio.lastFix = null;
+  if(cardio.runSince) resetGpsTrack(cardio);
   if(cardio.mode === 'outdoor') startGeo();
   requestWake();
 }
 
 function simplifyRoute(route){
-  if(route.length <= 1200) return route;
-  const step = Math.ceil(route.length / 1200);
-  const out = route.filter((_, i) => i % step === 0);
-  if(out[out.length - 1] !== route[route.length - 1]) out.push(route[route.length - 1]);
+  if(route.length <= 300) return route;
+  // Ramer–Douglas–Peucker (tolerância 2 m): mantém as curvas, tira só os pontos redundantes
+  const lat0 = route[0][0], kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540;
+  const X = route.map(p => [p[1] * kx, p[0] * ky]);
+  const keep = new Uint8Array(route.length); keep[0] = keep[route.length - 1] = 1;
+  const stack = [[0, route.length - 1]];
+  while(stack.length){
+    const [i, j] = stack.pop();
+    const [x1, y1] = X[i], [x2, y2] = X[j], dx = x2 - x1, dy = y2 - y1, len2 = dx * dx + dy * dy;
+    let md = 0, mk = -1;
+    for(let k = i + 1; k < j; k++){
+      let t = len2 ? ((X[k][0] - x1) * dx + (X[k][1] - y1) * dy) / len2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      const d = Math.hypot(X[k][0] - (x1 + t * dx), X[k][1] - (y1 + t * dy));
+      if(d > md){ md = d; mk = k; }
+    }
+    if(md > 2 && mk > 0){ keep[mk] = 1; stack.push([i, mk], [mk, j]); }
+  }
+  let out = route.filter((_, i) => keep[i]);
+  if(out.length > 1200){ const step = Math.ceil(out.length / 1200); const o2 = out.filter((_, i) => i % step === 0); if(o2[o2.length - 1] !== out[out.length - 1]) o2.push(out[out.length - 1]); out = o2; }
   return out;
 }
 
@@ -3495,6 +3838,7 @@ function finishCardio(){
   showModal(`
     <h3>Finalizar ${isTread ? 'esteira' : 'corrida'}</h3>
     <p class="sheet-text">Tempo: <b>${esc(fmtElapsed(sec))}</b></p>
+    ${(!isTread && ((cardio.gps && cardio.gps.gapSec > 20) || cardio.bgSec > 20)) ? `<p class="hint warn">O GPS ficou sem sinal por cerca de ${esc(fmtDurationText(Math.round(Math.max((cardio.gps && cardio.gps.gapSec) || 0, cardio.bgSec || 0))))} (tela apagada ou app em segundo plano). Esse trecho foi estimado em linha reta; se souber a distância real, corrija abaixo.</p>` : ''}
     <div class="lbl">${isTread ? 'Distância no visor da esteira (km)' : 'Distância (km)'}</div>
     <input class="field" type="number" id="cdKm" inputmode="decimal" step="0.01" value="${kmCalc > 0 ? kmCalc.toFixed(2) : ''}" placeholder="Ex.: 5,00" aria-label="Distância em quilômetros">
     <p class="hint" id="cdPace"></p>
@@ -3650,7 +3994,7 @@ function renderCardio(){
 
   root.appendChild(segmented([['treadmill', 'Esteira'], ['outdoor', 'Ao ar livre']], ui.cardioMode, v => { ui.cardioMode = v; saveUI(); desc.innerHTML = descHtml(); }, 'Modalidade'));
   const descHtml = () => ui.cardioMode === 'outdoor'
-    ? `<b>Corrida ao ar livre</b><span>Usa o GPS do celular: mostra a rota no mapa, a distância, o tempo e o ritmo, como o Strava. Deixe o app aberto e a tela ligada durante a corrida.</span>`
+    ? `<b>Corrida ao ar livre</b><span>Usa o GPS do celular: mostra a rota no mapa, a distância, o tempo e o ritmo, como o Strava. Antes de largar, espere o sinal ficar “bom” e deixe o app aberto com a tela ligada: com a tela apagada o Chrome pausa o GPS.</span>`
     : `<b>Esteira</b><span>Cronômetro com a velocidade que você ajusta aqui. A distância é calculada pelo tempo e pela velocidade, e você confere com o visor da esteira ao finalizar.</span>`;
   const desc = el('div', 'cd-desc', descHtml());
   root.appendChild(desc);
@@ -3760,7 +4104,7 @@ function updateCardioLive(force){
   if(cardio.mode === 'treadmill') $$('cvSpeed').textContent = cardio.speed.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
-const APP_VERSION = '6.4.0';
+const APP_VERSION = '6.6.0';
 
 // ---------- ATUALIZAÇÃO AUTOMÁTICA ----------
 function canReloadNow(){ return !logState && !$('#modalBg').classList.contains('show'); }
