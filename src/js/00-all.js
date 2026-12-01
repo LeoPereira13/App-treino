@@ -329,6 +329,12 @@ function suggestedWeight(exerciseId, idx, sets){
   const prevSets = prev ? prev.entry.sets : [];
   const pw = (i) => { const s = prevSets[i]; return s && s.weight !== '' && s.weight != null && !isNaN(parseFloat(s.weight)) ? String(s.weight) : ''; };
   const last = sets && sets.length ? sets[sets.length - 1] : null;
+  // pirâmide: a carga de cada série parte da primeira série de hoje (se você a mudou em relação à última vez)
+  const tch = techOf(exerciseById(exerciseId));
+  if(tch && tch.kind === 'pyr' && idx > 0 && sets && sets[0] && !sets[0].auto && num(sets[0].weight) > 0 && num(sets[0].weight) !== num(pw(0))){
+    const f = 1 + (tch.dir === 'down' ? -1 : 1) * (tch.p || 10) / 100 * idx;
+    return String(Math.max(2.5, Math.round(num(sets[0].weight) * f / 2.5) * 2.5));
+  }
   // se você mudou a carga hoje em relação à última vez, as próximas séries seguem a de hoje
   if(last && !last.auto && last.weight !== '' && last.weight !== pw(idx - 1)) return String(last.weight);
   return pw(idx) || pw(prevSets.length - 1) || (last && last.weight !== '' ? String(last.weight) : '');
@@ -351,6 +357,11 @@ function getCleanEntries(){
     .map(e => ({ exerciseId: e.exerciseId, sets: e.sets.filter(setIsFilled).map(s => {
       const o = { weight: s.weight, reps: s.reps };
       if(hasSecs(s)) o.secs = String(s.secs);
+      const t = techOf(exerciseById(e.exerciseId)), xs = Array.isArray(s.ext) ? s.ext.filter(extIsFilled) : [];
+      if(t && (t.kind === 'drop' || t.kind === 'rp') && xs.length){
+        o.tech = t.kind;
+        o.ext = xs.map(x => t.kind === 'rp' ? { reps: String(x.reps) } : { weight: x.weight == null ? '' : String(x.weight), reps: String(x.reps) });
+      }
       return o;
     }) }))
     .filter(e => e.sets.length > 0);
@@ -371,8 +382,29 @@ function fmtSecs(v){
 // texto curto de uma série já salva (pílulas do histórico)
 function setPillText(s){
   if(hasSecs(s)) return fmtSecs(s.secs);
-  return `${fmtW(s.weight)}×${s.reps !== '' && s.reps != null ? s.reps : '–'}`;
+  const main = `${fmtW(s.weight)}×${s.reps !== '' && s.reps != null ? s.reps : '–'}`;
+  if(!Array.isArray(s.ext) || !s.ext.length) return main;
+  return main + s.ext.map(x => s.tech === 'rp' ? ` +${x.reps}` : ` ↓${fmtW(x.weight)}×${x.reps}`).join('');
 }
+// ex.tech = { kind:'drop'|'rp'|'pyr', n, p, dir }
+//   drop: n quedas de carga, p% a menos em cada uma | rp (rest-pause): n mini-séries, p segundos de pausa
+//   pyr: carga muda p% a cada série, dir 'up' (crescente) ou 'down' (decrescente)
+// set.ext = [{weight?, reps}] guarda as quedas (drop) ou mini-séries (rest-pause) feitas logo depois da série.
+const TECH_DEF = { drop: { n: 2, p: 20 }, rp: { n: 2, p: 20 }, pyr: { p: 10, dir: 'up' } };
+function techOf(ex){ return ex && ex.mode !== 'time' && ex.tech && TECH_DEF[ex.tech.kind] ? ex.tech : null; }
+function techLabel(ex){
+  const t = techOf(ex);
+  if(!t) return '';
+  return t.kind === 'drop' ? `Drop-set ×${t.n}` : t.kind === 'rp' ? `Rest-pause ×${t.n}` : `Pirâmide ${t.dir === 'down' ? '↓' : '↑'}`;
+}
+function techNote(ex){
+  const t = techOf(ex);
+  if(!t) return '';
+  return t.kind === 'drop' ? `Drop-set: ${t.n} ${pluralize(t.n, 'queda', 'quedas')} de ${t.p}% a menos`
+    : t.kind === 'rp' ? `Rest-pause: ${t.n} ${pluralize(t.n, 'mini-série', 'mini-séries')}, pausa de ${fmtSecs(t.p)}`
+    : `Pirâmide ${t.dir === 'down' ? 'decrescente' : 'crescente'}: ${t.dir === 'down' ? '−' : '+'}${t.p}% de carga por série`;
+}
+function extIsFilled(e){ return e.reps !== '' && e.reps != null; }
 function groupLabel(n){ return n <= 2 ? 'Bi-set' : n === 3 ? 'Tri-set' : 'Série gigante'; }
 // blocos do treino: exercícios ligados (link) formam um combinado; os demais ficam sozinhos
 function dayBlocks(day){
@@ -1213,15 +1245,37 @@ function openRestSheet(ex, onDone, title){
   });
 }
 
-// tipo do exercício: carga e repetições, ou tempo (prancha etc.)
+// linha com − valor + (ajuste de um número)
+function stepRow(label, value, min, max, step, fmt, onChange){
+  let v = value;
+  const w = el('div', 'step-row', `<span class="step-l">${esc(label)}</span><div class="step-c"><button type="button" class="btn ghost" aria-label="Diminuir ${esc(label)}">−</button><b></b><button type="button" class="btn ghost" aria-label="Aumentar ${esc(label)}">+</button></div>`);
+  const [dec, inc] = w.querySelectorAll('button'), out = w.querySelector('b');
+  const paint = () => { out.textContent = fmt(v); };
+  dec.onclick = () => { v = Math.max(min, v - step); paint(); onChange(v); };
+  inc.onclick = () => { v = Math.min(max, v + step); paint(); onChange(v); };
+  paint();
+  return w;
+}
+
+// tipo e técnica do exercício: carga e reps (normal, drop-set, rest-pause, pirâmide) ou tempo (prancha etc.)
 function openTypeSheet(ex, onDone){
   let mode = ex.mode === 'time' ? 'time' : 'load', tgt = ex.target > 0 ? ex.target : 0;
+  const t0 = techOf(ex);
+  let kind = t0 ? t0.kind : 'none';
+  let tn = t0 && t0.n ? t0.n : 2, tp = t0 && t0.p ? t0.p : 20, td = t0 && t0.dir === 'down' ? 'down' : 'up';
+  const oldTech = JSON.stringify(ex.tech || null);
+  const TECH_TEXT = {
+    none: 'Séries comuns: carga e repetições.',
+    drop: 'Drop-set: ao chegar na falha, você reduz a carga e continua na hora, sem descanso. Cada queda vira uma linha embaixo da série, com a carga já sugerida.',
+    rp: 'Rest-pause: na falha, você descansa poucos segundos e faz mais repetições com a mesma carga. Cada mini-série vira uma linha embaixo da série, com botão para a pausa.',
+    pyr: 'Pirâmide: a carga muda a cada série. Crescente sobe a carga e costuma reduzir as repetições; decrescente faz o contrário. O app sugere a carga de cada série a partir da primeira.'
+  };
   showModal(`
     <h3>Tipo: ${esc(ex.name)}</h3>
-    <p class="sheet-text">Prancha e outras isometrias se medem por tempo, não por carga e repetições. Mudar o tipo não apaga o histórico.</p>
+    <p class="sheet-text">Mudar o tipo ou a técnica não apaga o histórico.</p>
     <div id="tpSeg"></div>
-    <div id="tpBox">
-      <p class="sheet-text">Meta de tempo por série (opcional). O app vibra e apita quando você chega nela.</p>
+    <div id="tpTime">
+      <p class="sheet-text">Prancha e outras isometrias se medem por tempo. Meta por série (opcional): o app vibra e apita quando você chega nela.</p>
       <div class="rest-step">
         <button type="button" class="btn ghost" data-d="-15">−15</button>
         <button type="button" class="btn ghost" data-d="-5">−5</button>
@@ -1230,19 +1284,56 @@ function openTypeSheet(ex, onDone){
         <button type="button" class="btn ghost" data-d="15">+15</button>
       </div>
     </div>
+    <div id="tpLoad">
+      <p class="sheet-text strong">Técnica</p>
+      <div id="tcSeg"></div>
+      <p class="sheet-text" id="tcText"></p>
+      <div id="tcSteps"></div>
+    </div>
     <button class="btn primary block" id="tpSave">Salvar</button>
   `, (m) => {
-    const box = m.querySelector('#tpBox'), out = m.querySelector('#tpV');
-    const paint = () => { box.hidden = mode !== 'time'; out.textContent = tgt > 0 ? fmtSecs(tgt) : 'sem meta'; out.classList.toggle('dim', !(tgt > 0)); };
+    const boxT = m.querySelector('#tpTime'), boxL = m.querySelector('#tpLoad'), out = m.querySelector('#tpV');
+    const steps = m.querySelector('#tcSteps'), txt = m.querySelector('#tcText');
+    const paintSteps = () => {
+      steps.innerHTML = '';
+      txt.textContent = TECH_TEXT[kind];
+      if(kind === 'drop'){
+        steps.appendChild(stepRow('Quedas de carga', tn, 1, 4, 1, v => String(v), v => { tn = v; }));
+        steps.appendChild(stepRow('Redução por queda', tp, 10, 50, 5, v => v + '%', v => { tp = v; }));
+      } else if(kind === 'rp'){
+        steps.appendChild(stepRow('Mini-séries', tn, 1, 4, 1, v => String(v), v => { tn = v; }));
+        steps.appendChild(stepRow('Pausa entre elas', tp, 5, 60, 5, v => v + ' s', v => { tp = v; }));
+      } else if(kind === 'pyr'){
+        steps.appendChild(segmented([['up', 'Crescente'], ['down', 'Decrescente']], td, v => { td = v; }, 'Direção da pirâmide'));
+        steps.appendChild(stepRow('Variação por série', tp, 5, 25, 5, v => v + '%', v => { tp = v; }));
+      }
+    };
+    const paint = () => {
+      boxT.hidden = mode !== 'time'; boxL.hidden = mode !== 'load';
+      out.textContent = tgt > 0 ? fmtSecs(tgt) : 'sem meta'; out.classList.toggle('dim', !(tgt > 0));
+    };
+    const defaults = k => { const d = TECH_DEF[k] || {}; tn = d.n || 2; tp = d.p || 20; td = d.dir || 'up'; };
     m.querySelector('#tpSeg').appendChild(segmented([['load', 'Carga e reps'], ['time', 'Tempo']], mode, v => { mode = v; paint(); }, 'Tipo do exercício'));
+    m.querySelector('#tcSeg').appendChild(segmented([['none', 'Normal'], ['drop', 'Drop-set'], ['rp', 'Rest-pause'], ['pyr', 'Pirâmide']], kind, v => { kind = v; defaults(v); paintSteps(); }, 'Técnica'));
     m.querySelectorAll('[data-d]').forEach(b => { b.onclick = () => { tgt = Math.max(0, Math.min(1800, tgt + parseInt(b.dataset.d, 10))); paint(); }; });
-    paint();
+    paint(); paintSteps();
     m.querySelector('#tpSave').onclick = () => {
-      if(mode === 'time'){ ex.mode = 'time'; if(tgt > 0) ex.target = tgt; else delete ex.target; }
-      else { delete ex.mode; delete ex.target; }
+      if(mode === 'time'){ ex.mode = 'time'; if(tgt > 0) ex.target = tgt; else delete ex.target; delete ex.tech; }
+      else {
+        delete ex.mode; delete ex.target;
+        if(kind === 'none') delete ex.tech;
+        else ex.tech = kind === 'pyr' ? { kind, p: tp, dir: td } : { kind, n: tn, p: tp };
+      }
       save(); closeModal();
-      // um treino em andamento passa a usar o tipo novo nas séries ainda vazias
-      if(logState){ const e = logState.entries.find(x => x.exerciseId === ex.id); if(e) e.sets = e.sets.map(st => setIsFilled(st) ? st : newSet(ex.id, 0, [])); saveDraft(); }
+      if(logState){
+        const e = logState.entries.find(x => x.exerciseId === ex.id);
+        if(e){
+          // séries ainda vazias passam a usar o tipo novo; linhas extras de outra técnica são refeitas
+          e.sets = e.sets.map(st => setIsFilled(st) ? st : newSet(ex.id, 0, []));
+          if(JSON.stringify(ex.tech || null) !== oldTech) e.sets.forEach(st => { delete st.ext; });
+        }
+        saveDraft();
+      }
       if(onDone) onDone();
     };
   });
@@ -1280,7 +1371,11 @@ function renderLog(){
   };
   jump.onclick = () => { if(nextRow && nextRow.isConnected) nextRow.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }); };
   const markNext = () => {
-    const first = [...root.querySelectorAll('.set')].find(r => r._set && !setIsFilled(r._set)) || null;
+    // quedas / mini-séries só entram na vez enquanto ainda são da última série feita
+    const all = [...root.querySelectorAll('.set')];
+    let lastMain = -1;
+    all.forEach((r, i) => { if(r._set && setIsFilled(r._set)) lastMain = i; });
+    const first = all.find((r, i) => (r._set && !setIsFilled(r._set)) || (r._ext && !extIsFilled(r._ext) && i > lastMain)) || null;
     if(first === nextRow && (!nextRow || nextRow.isConnected)) return;
     if(nextRow){ nextRow.classList.remove('is-next'); const ob = nextRow.closest('.ex'); if(ob) ob.classList.remove('has-next'); }
     nextRow = first;
@@ -1316,6 +1411,44 @@ function renderLog(){
   const bestText = (info) => info.isTime
     ? (info.bestSecs ? `Melhor: ${fmtSecs(info.bestSecs)}` : (info.series.length ? '' : 'Primeira vez'))
     : (info.bestLoad ? `Melhor: ${fmtNum(info.bestLoad)} kg` : (info.series.length ? '' : 'Primeira vez'));
+
+  // queda de carga (drop-set) ou mini-série (rest-pause), logo abaixo da série
+  function buildSubRow(ex, tch, set, j, prevSet, o){
+    const e = set.ext[j], isDrop = tch.kind === 'drop';
+    const row = el('div', 'set sub');
+    row._ext = e;
+    const pe = prevSet && Array.isArray(prevSet.ext) ? prevSet.ext[j] : null;
+    const peOk = !!pe && num(pe.reps) > 0;
+    const lead = `<div class="idx sub-idx"><span class="idx-n">${isDrop ? icon('down', 16) : '+'}</span></div>`;
+    const rm = `<button type="button" class="rm" aria-label="Remover ${isDrop ? 'queda' : 'mini-série'} ${j + 1}">${icon('close', 18)}</button>`;
+    const repPh = peOk ? esc(pe.reps) : (o.hints ? 'reps' : '');
+    if(isDrop){
+      row.innerHTML = `${lead}<span class="sub-prev">${peOk ? `${esc(fmtW(pe.weight))}×${esc(pe.reps)}` : 'queda ' + (j + 1)}</span>
+        <input type="number" inputmode="decimal" step="any" class="${e.auto ? 'is-auto' : ''}" placeholder="kg" value="${esc(e.weight)}" aria-label="Carga da queda ${j + 1}, em kg">
+        <input type="number" inputmode="numeric" step="1" placeholder="${repPh}" value="${esc(e.reps)}" aria-label="Repetições da queda ${j + 1}">
+        ${rm}`;
+      const [wi, ri] = row.querySelectorAll('input');
+      clearOnFocus(wi); clearOnFocus(ri);
+      row._wIn = wi;
+      wi.oninput = () => { e.weight = wi.value; delete e.auto; wi.classList.remove('is-auto'); saveDraft(); };
+      ri.oninput = () => { e.reps = ri.value; saveDraft(); updateProgress(); };
+    } else {
+      row.innerHTML = `${lead}<button type="button" class="prev pause" aria-label="Iniciar pausa de ${esc(fmtSecs(tch.p))}">${icon('timer', 16)}${esc(fmtSecs(tch.p))}</button>
+        <span class="sub-prev">mesmo kg</span>
+        <input type="number" inputmode="numeric" step="1" placeholder="${repPh}" value="${esc(e.reps)}" aria-label="Repetições da mini-série ${j + 1}">
+        ${rm}`;
+      const ri = row.querySelector('input');
+      clearOnFocus(ri);
+      ri.oninput = () => { e.reps = ri.value; saveDraft(); updateProgress(); };
+      row.querySelector('.pause').onclick = () => startRestTimer(tch.p);
+    }
+    row.querySelector('.rm').onclick = () => {
+      set.ext.splice(j, 1);
+      if(o.rerender) o.rerender();
+      saveDraft(); updateProgress();
+    };
+    return row;
+  }
 
   // uma linha de série (carga × repetições, ou tempo com cronômetro)
   function buildSetRow(ex, info, idx, o){
@@ -1400,13 +1533,31 @@ function renderLog(){
         ${rmCell}`;
       const [wIn, rIn] = row.querySelectorAll('input');
       clearOnFocus(wIn); clearOnFocus(rIn);
-      wIn.oninput = () => { set.weight = wIn.value; confirmSet(); saveDraft(); refresh(); };
+      // drop-set / rest-pause: linhas extras logo abaixo da série
+      const tch = techOf(ex);
+      const hasExt = !!tch && (tch.kind === 'drop' || tch.kind === 'rp');
+      if(hasExt && !Array.isArray(set.ext)){
+        set.ext = Array.from({ length: tch.n || 2 }, () => tch.kind === 'drop' ? { weight: '', reps: '', auto: true } : { reps: '' });
+      }
+      row._subs = hasExt ? set.ext.map((x, j) => buildSubRow(ex, tch, set, j, prevSet, o)) : [];
+      // a carga sugerida de cada queda acompanha a carga da série (até você digitar a sua)
+      const syncDrops = () => {
+        if(!hasExt || tch.kind !== 'drop') return;
+        const base = num(set.weight);
+        if(!(base > 0)) return;
+        row._subs.forEach((sr, j) => {
+          const x = set.ext[j];
+          if(x && x.auto){ x.weight = String(Math.round(base * Math.pow(1 - (tch.p || 20) / 100, j + 1) * 2) / 2); if(sr._wIn) sr._wIn.value = x.weight; }
+        });
+      };
+      syncDrops();
+      wIn.oninput = () => { set.weight = wIn.value; confirmSet(); syncDrops(); saveDraft(); refresh(); };
       rIn.oninput = () => { set.reps = rIn.value; confirmSet(); saveDraft(); refresh(); };
       row.querySelector('.prev').onclick = () => {
         if(!prevSet) return;
         set.weight = prevSet.weight; set.reps = prevSet.reps; confirmSet();
         wIn.value = set.weight; rIn.value = set.reps;
-        saveDraft(); refresh();
+        syncDrops(); saveDraft(); refresh();
       };
     }
     const rm = row.querySelector('.rm');
@@ -1422,7 +1573,7 @@ function renderLog(){
     const info = exInfo(ex), entry = info.entry;
     const block = el('section', 'ex');
     const ld = lastDoneText(ex.id);
-    const extra = [ld ? ld.text : '', info.isTime && ex.target > 0 ? `Meta: ${fmtSecs(ex.target)} por série` : ''].filter(Boolean);
+    const extra = [ld ? ld.text : '', info.isTime && ex.target > 0 ? `Meta: ${fmtSecs(ex.target)} por série` : '', techNote(ex)].filter(Boolean);
     block.innerHTML = `<div class="ex-head"><h3 class="ex-name">${esc(ex.name)}</h3>
       <span class="ex-best">${esc(bestText(info))}</span></div>
       ${extra.length ? `<div class="ex-last">${esc(extra.join(' · '))}</div>` : ''}
@@ -1433,13 +1584,14 @@ function renderLog(){
     function renderSets(animateLast){
       setsWrap.innerHTML = '';
       entry.sets.forEach((set, idx) => {
-        const row = buildSetRow(ex, info, idx, { onRemove: () => {
+        const row = buildSetRow(ex, info, idx, { rerender: () => renderSets(), onRemove: () => {
           entry.sets.splice(idx, 1);
           if(entry.sets.length === 0) entry.sets.push(newSet(ex.id, 0, []));
           renderSets();
           saveDraft(); updateProgress();
         } });
         setsWrap.appendChild(row);
+        (row._subs || []).forEach(sr => setsWrap.appendChild(sr));
         if(animateLast && idx === entry.sets.length - 1) enterAnim(row, 0);
       });
     }
@@ -1494,14 +1646,16 @@ function renderLog(){
         b.exs.forEach((ex, i) => {
           const bt = r === 0 ? bestText(infos[i]) : '';
           rd.appendChild(el('div', 'set-lbl', `<span class="set-lbl-n">${LETTERS[i] || i + 1}</span><span class="set-lbl-t">${esc(ex.name)}</span>${bt ? `<span class="set-lbl-b">${esc(bt)}</span>` : ''}`));
-          rd.appendChild(buildSetRow(ex, infos[i], r, {
-            letter: LETTERS[i] || String(i + 1), showRm: i === 0, rmLabel: `Remover rodada ${r + 1}`, hints: true,
+          const srow = buildSetRow(ex, infos[i], r, {
+            letter: LETTERS[i] || String(i + 1), showRm: i === 0, rmLabel: `Remover rodada ${r + 1}`, hints: true, rerender: () => renderRounds(),
             onRemove: () => {
               infos.forEach((inf, k) => { inf.entry.sets.splice(r, 1); if(inf.entry.sets.length === 0) inf.entry.sets.push(newSet(b.exs[k].id, 0, [])); });
               renderRounds();
               saveDraft(); updateProgress();
             }
-          }));
+          });
+          rd.appendChild(srow);
+          (srow._subs || []).forEach(sr => rd.appendChild(sr));
         });
         rounds.appendChild(rd);
         if(animateLast && r === len - 1) enterAnim(rd, 0);
@@ -1951,7 +2105,7 @@ function renderConfig(){
       const lastRow = el('div', 'cfg-ex-last');
       lastRow.appendChild(el('span', 'cfg-last-txt', ld ? esc(ld.text) : 'Ainda não registrado'));
       const chipsBox = el('div', 'cfg-chips');
-      const tb = el('button', 'rest-chip' + (ex.mode === 'time' ? ' on' : ''), `${icon('pulse', 14)}${ex.mode === 'time' ? 'Tempo' + (ex.target > 0 ? ' · ' + esc(fmtSecs(ex.target)) : '') : 'Carga e reps'}`);
+      const tb = el('button', 'rest-chip' + (ex.mode === 'time' || techOf(ex) ? ' on' : ''), `${icon('pulse', 14)}${ex.mode === 'time' ? 'Tempo' + (ex.target > 0 ? ' · ' + esc(fmtSecs(ex.target)) : '') : (techOf(ex) ? esc(techLabel(ex)) : 'Carga e reps')}`);
       tb.type = 'button';
       tb.setAttribute('aria-label', `Tipo de ${ex.name}`);
       tb.onclick = () => openTypeSheet(ex, () => renderConfig());
@@ -2254,7 +2408,7 @@ function duplicatePlan(src){
     schedule: [null,null,null,null,null,null,null], sequence: [], scheduleMode: src.scheduleMode, open: true };
   const map = {};
   planDays(src.id).forEach(d => {
-    const nd = { id: uid(), name: d.name, plate: d.plate, planId: p.id, exercises: d.exercises.map(e => { const c = { id: uid(), name: e.name }; if(e.rest > 0) c.rest = e.rest; if(e.mode) c.mode = e.mode; if(e.target > 0) c.target = e.target; if(e.link) c.link = true; return c; }) };
+    const nd = { id: uid(), name: d.name, plate: d.plate, planId: p.id, exercises: d.exercises.map(e => { const c = { id: uid(), name: e.name }; if(e.rest > 0) c.rest = e.rest; if(e.mode) c.mode = e.mode; if(e.target > 0) c.target = e.target; if(e.tech) c.tech = { ...e.tech }; if(e.link) c.link = true; return c; }) };
     map[d.id] = nd.id; data.days.push(nd);
   });
   p.schedule = src.schedule.map(id => id ? (map[id] || null) : null);
@@ -2519,7 +2673,9 @@ function epley(w, r){
 }
 function setVolume(s){
   const w = num(s.weight), r = num(s.reps);
-  return (w > 0 && r > 0) ? w * r : 0;
+  let v = (w > 0 && r > 0) ? w * r : 0;
+  (s.ext || []).forEach(x => { const xw = s.tech === 'rp' ? w : num(x.weight), xr = num(x.reps); if(xw > 0 && xr > 0) v += xw * xr; });
+  return v;
 }
 function sessionVolume(sess){
   return sess.entries.reduce((t, e) => t + e.sets.reduce((a, s) => a + setVolume(s), 0), 0);
@@ -2552,6 +2708,7 @@ function exerciseSeries(exId){
       const e = epley(w, r);
       if(!isNaN(e) && (isNaN(e1rm) || e > e1rm)){ e1rm = e; bestSet = { w, r }; }
       if(r > 0) vol += w * r;
+      (s.ext || []).forEach(x => { const xw = s.tech === 'rp' ? w : num(x.weight), xr = num(x.reps); if(xw > 0 && xr > 0) vol += xw * xr; });
     });
     if(isNaN(topW)) return;
     pts.push({ ms: new Date(sess.date).getTime(), date: sess.date, sid: sess.id, topW, topReps, e1rm, vol, sets: entry.sets.length, bestSet, pr: false });
@@ -3773,7 +3930,7 @@ function updateCardioLive(force){
   if(cardio.mode === 'treadmill') $$('cvSpeed').textContent = cardio.speed.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
-const APP_VERSION = '6.7.0';
+const APP_VERSION = '6.8.0';
 
 // ---------- ATUALIZAÇÃO AUTOMÁTICA ----------
 function canReloadNow(){ return !logState && !$('#modalBg').classList.contains('show'); }

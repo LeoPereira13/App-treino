@@ -665,3 +665,18 @@ body.has-rest .jump-now{ bottom:calc(var(--tabbar-h) + env(safe-area-inset-botto
 .cfg-chips{ justify-content:flex-start; }
 .ex.grp .ex-actions .btn{ padding-inline:14px; min-width:0; }
 .ex.grp .ex-actions .btn.icon-only{ padding:0; }
+
+/* ---- drop-set / rest-pause / pirâmide ---- */
+.set.sub{ margin-top:-2px; }
+.set.sub .idx{ height:30px; color:var(--faint); font-size:18px; }
+.set.sub input{ height:42px; font-size:22px; }
+.set.sub .prev{ height:42px; display:inline-flex; align-items:center; justify-content:center; gap:5px; font-size:13px; }
+.sub-prev{ text-align:center; font:600 12px var(--font); color:var(--faint); white-space:nowrap; }
+.sheet-text.strong{ margin:16px 0 8px; font-weight:700; color:var(--text); }
+.step-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin:10px 0; }
+.step-l{ font-size:14px; font-weight:600; }
+.step-c{ display:flex; align-items:center; gap:8px; }
+.step-c b{ min-width:64px; text-align:center; font:700 24px/1 var(--display); }
+.step-c .btn{ width:44px; height:40px; padding:0; justify-content:center; }
+#tcSteps .seg{ margin-bottom:6px; }
+#tcText{ margin:12px 0 6px; }
