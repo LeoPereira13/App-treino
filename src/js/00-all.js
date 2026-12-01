@@ -44,11 +44,13 @@ const ICONS = {
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   star: '<path d="M12 3.4l2.7 5.5 6 .9-4.4 4.2 1 6L12 17.2 6.7 20l1-6L3.3 9.8l6-.9L12 3.4z"/>',
   play: '<path d="M8 5.5v13l11-6.5z"/>',
+  stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="2.5"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   flat: '<path d="M4 9h16M4 15h16"/>',
   arrowUp: '<path d="M12 19V6M6.5 11.5L12 6l5.5 5.5"/>',
   arrowDown: '<path d="M12 5v13M6.5 12.5L12 18l5.5-5.5"/>'
 };
-const FILLED_ICONS = { star:1, play:1 };
+const FILLED_ICONS = { star:1, play:1, stop:1 };
 function icon(name, size, cls){
   const filled = FILLED_ICONS[name];
   return `<svg class="ic${cls ? ' '+cls : ''}" viewBox="0 0 24 24" width="${size||22}" height="${size||22}" fill="${filled ? 'currentColor' : 'none'}" stroke="${filled ? 'none' : 'currentColor'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]||''}</svg>`;
@@ -315,9 +317,12 @@ function loadDraft(){
   }catch(e){ return null; }
 }
 // Série com carga sugerida (auto) e sem repetições ainda não conta como feita.
+// Em exercício por tempo, vale a série com segundos registrados.
+function hasSecs(s){ return s.secs !== '' && s.secs != null && num(s.secs) > 0; }
 function setIsFilled(s){
-  if(s.auto && (s.reps === '' || s.reps == null)) return false;
-  return s.weight !== '' || s.reps !== '';
+  const t = hasSecs(s);
+  if(s.auto && (s.reps === '' || s.reps == null) && !t) return false;
+  return s.weight !== '' || s.reps !== '' || t;
 }
 function suggestedWeight(exerciseId, idx, sets){
   const prev = lastEntryForExercise(exerciseId);
@@ -329,14 +334,57 @@ function suggestedWeight(exerciseId, idx, sets){
   return pw(idx) || pw(prevSets.length - 1) || (last && last.weight !== '' ? String(last.weight) : '');
 }
 function newSet(exerciseId, idx, sets){
+  const ex = exerciseById(exerciseId);
+  if(ex && ex.mode === 'time') return { weight: '', reps: '', secs: '' };
   const w = suggestedWeight(exerciseId, idx, sets);
   return w ? { weight: w, reps: '', auto: true } : { weight: '', reps: '' };
 }
+// cronômetro de um exercício por tempo que ficou rodando: fecha com o tempo decorrido
+function stopRunning(s){
+  if(!s.t0) return;
+  s.secs = String(Math.max(1, Math.round((Date.now() - s.t0) / 1000)));
+  delete s.t0;
+}
 function getCleanEntries(){
+  logState.entries.forEach(e => e.sets.forEach(stopRunning));
   return logState.entries
-    .map(e => ({ exerciseId: e.exerciseId, sets: e.sets.filter(setIsFilled).map(s => ({ weight: s.weight, reps: s.reps })) }))
+    .map(e => ({ exerciseId: e.exerciseId, sets: e.sets.filter(setIsFilled).map(s => {
+      const o = { weight: s.weight, reps: s.reps };
+      if(hasSecs(s)) o.secs = String(s.secs);
+      return o;
+    }) }))
     .filter(e => e.sets.length > 0);
 }
+
+// ---------- tipos de exercício e combinados (bi-set) ----------
+// ex.mode === 'time' → exercício medido por tempo (prancha, isometria); ex.target = meta em segundos (opcional).
+// ex.link === true → feito junto com o exercício de cima, sem descanso entre eles (bi-set, tri-set, série gigante).
+function exerciseById(id){
+  for(const d of data.days){ const e = d.exercises.find(x => x.id === id); if(e) return e; }
+  return null;
+}
+function fmtSecs(v){
+  const s = Math.max(0, Math.round(num(v)));
+  if(isNaN(s)) return '–';
+  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+// texto curto de uma série já salva (pílulas do histórico)
+function setPillText(s){
+  if(hasSecs(s)) return fmtSecs(s.secs);
+  return `${fmtW(s.weight)}×${s.reps !== '' && s.reps != null ? s.reps : '–'}`;
+}
+function groupLabel(n){ return n <= 2 ? 'Bi-set' : n === 3 ? 'Tri-set' : 'Série gigante'; }
+// blocos do treino: exercícios ligados (link) formam um combinado; os demais ficam sozinhos
+function dayBlocks(day){
+  const out = [];
+  day.exercises.forEach((ex, i) => {
+    if(i > 0 && ex.link) out[out.length - 1].exs.push(ex); else out.push({ exs: [ex] });
+  });
+  out.forEach(b => { b.group = b.exs.length > 1; });
+  return out;
+}
+function groupsOfDay(dayId){ const d = dayById(dayId); return d ? dayBlocks(d).filter(b => b.group).map(b => b.exs.map(e => e.id)) : []; }
+function sessionGroupOf(sess, exId){ const g = (sess.groups || []).find(a => a.includes(exId)); return g ? g.length : 0; }
 
 // ---------- exercícios feitos x previstos ----------
 // Cada sessão guarda os exercícios previstos no treino (plannedIds) no momento em que foi salva.
@@ -779,7 +827,7 @@ function askStaleDetails(){
       const when = isoDateOnly(chosen) === isoDateOnly(started) ? started : chosen;
       data.sessions.push({
         id: uid(), dayId: logState.dayId, date: when.toISOString(),
-        durationSeconds: totalMin * 60, entries: getCleanEntries(), plannedIds: plannedIdsFor(logState.dayId)
+        durationSeconds: totalMin * 60, entries: getCleanEntries(), plannedIds: plannedIdsFor(logState.dayId), ...(groupsOfDay(logState.dayId).length ? { groups: groupsOfDay(logState.dayId) } : {})
       });
       save();
       clearDraft();
@@ -1125,13 +1173,24 @@ function ensureJumpButton(){
   return b;
 }
 
+// cronômetro dos exercícios por tempo: um relógio só atualiza todas as séries em andamento
+let tickTimer = null;
+function ensureTicker(){
+  if(tickTimer) return;
+  tickTimer = setInterval(() => {
+    const rows = document.querySelectorAll('#screen-log .set.running');
+    if(!rows.length){ clearInterval(tickTimer); tickTimer = null; return; }
+    rows.forEach(r => { if(r._tick) r._tick(); });
+  }, 250);
+}
+
 // descanso próprio de um exercício
-function openRestSheet(ex, onDone){
+function openRestSheet(ex, onDone, title){
   const def = data.defaultRestSeconds || 90;
   let v = restFor(ex);
   showModal(`
-    <h3>Descanso: ${esc(ex.name)}</h3>
-    <p class="sheet-text">Tempo de descanso deste exercício. O cronômetro usa esse valor depois de cada série dele.</p>
+    <h3>${esc(title || 'Descanso: ' + ex.name)}</h3>
+    <p class="sheet-text">${esc(title ? 'Tempo de descanso depois de cada rodada, quando você terminou o último exercício do combinado.' : 'Tempo de descanso deste exercício. O cronômetro usa esse valor depois de cada série dele.')}</p>
     <div class="rest-step">
       <button type="button" class="btn ghost" data-d="-15">−15</button>
       <button type="button" class="btn ghost" data-d="-5">−5</button>
@@ -1151,6 +1210,41 @@ function openRestSheet(ex, onDone){
       save(); closeModal(); if(onDone) onDone();
     };
     m.querySelector('#rsDef').onclick = () => { delete ex.rest; save(); closeModal(); if(onDone) onDone(); };
+  });
+}
+
+// tipo do exercício: carga e repetições, ou tempo (prancha etc.)
+function openTypeSheet(ex, onDone){
+  let mode = ex.mode === 'time' ? 'time' : 'load', tgt = ex.target > 0 ? ex.target : 0;
+  showModal(`
+    <h3>Tipo: ${esc(ex.name)}</h3>
+    <p class="sheet-text">Prancha e outras isometrias se medem por tempo, não por carga e repetições. Mudar o tipo não apaga o histórico.</p>
+    <div id="tpSeg"></div>
+    <div id="tpBox">
+      <p class="sheet-text">Meta de tempo por série (opcional). O app vibra e apita quando você chega nela.</p>
+      <div class="rest-step">
+        <button type="button" class="btn ghost" data-d="-15">−15</button>
+        <button type="button" class="btn ghost" data-d="-5">−5</button>
+        <b id="tpV"></b>
+        <button type="button" class="btn ghost" data-d="5">+5</button>
+        <button type="button" class="btn ghost" data-d="15">+15</button>
+      </div>
+    </div>
+    <button class="btn primary block" id="tpSave">Salvar</button>
+  `, (m) => {
+    const box = m.querySelector('#tpBox'), out = m.querySelector('#tpV');
+    const paint = () => { box.hidden = mode !== 'time'; out.textContent = tgt > 0 ? fmtSecs(tgt) : 'sem meta'; out.classList.toggle('dim', !(tgt > 0)); };
+    m.querySelector('#tpSeg').appendChild(segmented([['load', 'Carga e reps'], ['time', 'Tempo']], mode, v => { mode = v; paint(); }, 'Tipo do exercício'));
+    m.querySelectorAll('[data-d]').forEach(b => { b.onclick = () => { tgt = Math.max(0, Math.min(1800, tgt + parseInt(b.dataset.d, 10))); paint(); }; });
+    paint();
+    m.querySelector('#tpSave').onclick = () => {
+      if(mode === 'time'){ ex.mode = 'time'; if(tgt > 0) ex.target = tgt; else delete ex.target; }
+      else { delete ex.mode; delete ex.target; }
+      save(); closeModal();
+      // um treino em andamento passa a usar o tipo novo nas séries ainda vazias
+      if(logState){ const e = logState.entries.find(x => x.exerciseId === ex.id); if(e) e.sets = e.sets.map(st => setIsFilled(st) ? st : newSet(ex.id, 0, [])); saveDraft(); }
+      if(onDone) onDone();
+    };
   });
 }
 
@@ -1205,66 +1299,146 @@ function renderLog(){
     root.appendChild(emptyState('Este treino ainda não tem exercícios', 'Adicione os exercícios em Ajustes para registrar as séries.', 'Abrir ajustes', () => setNav('config')));
   }
 
-  day.exercises.forEach(ex => {
+  const LETTERS = 'ABCDEFGH';
+  const exInfo = (ex) => {
     const entry = logState.entries.find(e => e.exerciseId === ex.id);
-    const block = el('section', 'ex');
-
     const prevInfo = lastEntryForExercise(ex.id);
-    const prevSets = prevInfo ? prevInfo.entry.sets : [];
     const series = exerciseSeries(ex.id);
-    const prBase = series.reduce((m, p) => isNaN(p.e1rm) ? m : Math.max(m, p.e1rm), 0);
-    const bestLoad = series.reduce((m, p) => isNaN(p.topW) ? m : Math.max(m, p.topW), 0);
+    const isTime = ex.mode === 'time';
+    return {
+      entry, isTime, series,
+      prevSets: prevInfo ? prevInfo.entry.sets : [],
+      prBase: series.reduce((m, p) => isNaN(p.e1rm) ? m : Math.max(m, p.e1rm), 0),
+      bestSecs: series.reduce((m, p) => p.isTime ? Math.max(m, p.topSecs || 0) : m, 0),
+      bestLoad: series.reduce((m, p) => isNaN(p.topW) ? m : Math.max(m, p.topW), 0)
+    };
+  };
+  const bestText = (info) => info.isTime
+    ? (info.bestSecs ? `Melhor: ${fmtSecs(info.bestSecs)}` : (info.series.length ? '' : 'Primeira vez'))
+    : (info.bestLoad ? `Melhor: ${fmtNum(info.bestLoad)} kg` : (info.series.length ? '' : 'Primeira vez'));
 
+  // uma linha de série (carga × repetições, ou tempo com cronômetro)
+  function buildSetRow(ex, info, idx, o){
+    o = o || {};
+    const set = info.entry.sets[idx];
+    const prevSets = info.prevSets;
+    const prevSet = prevSets[idx] || prevSets[prevSets.length - 1] || null;
+    const row = el('div', 'set' + (info.isTime ? ' is-time' : ''));
+    row._set = set;
+    const idxCell = `<div class="idx"><span class="idx-n">${esc(String(o.letter || (idx + 1)))}</span><span class="idx-star">${icon('star', 20)}</span></div>`;
+    const rmCell = o.showRm === false ? '<span></span>' : `<button type="button" class="rm" aria-label="${esc(o.rmLabel || 'Remover série ' + (idx + 1))}">${icon('close', 18)}</button>`;
+    const isPR = () => {
+      if(set.auto) return false;
+      if(info.isTime) return info.bestSecs > 0 && num(set.secs) > info.bestSecs;
+      const w = num(set.weight), r = num(set.reps);
+      if(!(w > 0) || !info.prBase) return false;
+      return epley(w, r) > info.prBase + 0.01;
+    };
+    const refresh = () => {
+      const pr = isPR();
+      if(pr && !row.classList.contains('is-pr') && navigator.vibrate) navigator.vibrate(18);
+      row.classList.toggle('is-pr', pr);
+      updateProgress();
+    };
+    const confirmSet = () => { if(set.auto){ delete set.auto; const w = row.querySelector('input.is-auto'); if(w) w.classList.remove('is-auto'); } };
+
+    if(info.isTime){
+      const prevOk = !!prevSet && num(prevSet.secs) > 0;
+      row.innerHTML = `${idxCell}
+        <button type="button" class="prev"${prevOk ? '' : ' disabled'} aria-label="Usar o tempo da última vez">${prevOk ? esc(fmtSecs(prevSet.secs)) : '–'}</button>
+        <div class="tcell"><input type="number" inputmode="numeric" step="1" min="0" placeholder="${prevOk ? esc(String(prevSet.secs)) : (o.hints ? 'seg' : '')}" value="${esc(set.secs == null ? '' : set.secs)}" aria-label="Tempo em segundos, série ${idx + 1}"><button type="button" class="t-go"></button></div>
+        ${rmCell}`;
+      const tIn = row.querySelector('.tcell input'), go = row.querySelector('.t-go');
+      clearOnFocus(tIn);
+      row._alerted = !!(set.t0 && ex.target > 0 && (Date.now() - set.t0) / 1000 >= ex.target);
+      row._tick = () => {
+        if(!set.t0) return;
+        const sec = Math.floor((Date.now() - set.t0) / 1000);
+        tIn.value = String(sec);
+        if(ex.target > 0 && sec >= ex.target){
+          row.classList.add('hit');
+          if(!row._alerted){
+            row._alerted = true;
+            try{ if(navigator.vibrate) navigator.vibrate([250, 120, 250]); }catch(e){}
+            try{ playBeep(); }catch(e){}
+          }
+        }
+      };
+      const paintRun = () => {
+        const run = !!set.t0;
+        row.classList.toggle('running', run);
+        tIn.readOnly = run;
+        go.classList.toggle('on', run);
+        go.innerHTML = icon(run ? 'stop' : 'play', 20);
+        go.setAttribute('aria-label', run ? 'Parar o cronômetro' : 'Iniciar o cronômetro');
+        if(run) row._tick();
+      };
+      go.onclick = () => {
+        if(set.t0){
+          stopRunning(set); tIn.value = set.secs; confirmSet();
+          saveDraft(); paintRun(); refresh();
+          if(navigator.vibrate) navigator.vibrate(30);
+        } else {
+          set.t0 = Date.now(); set.secs = ''; delete set.auto;
+          row._alerted = false; row.classList.remove('hit');
+          saveDraft(); paintRun(); ensureTicker();
+        }
+      };
+      tIn.oninput = () => { set.secs = tIn.value; confirmSet(); saveDraft(); refresh(); };
+      row.querySelector('.prev').onclick = () => {
+        if(!prevOk) return;
+        set.secs = String(prevSet.secs); tIn.value = set.secs; confirmSet();
+        saveDraft(); refresh();
+      };
+      paintRun();
+      if(set.t0){ if(ex.target > 0 && row._alerted) row.classList.add('hit'); ensureTicker(); }
+    } else {
+      row.innerHTML = `${idxCell}
+        <button type="button" class="prev"${prevSet ? '' : ' disabled'} aria-label="Usar os valores da última vez">${prevSet ? `${fmtW(prevSet.weight)}×${prevSet.reps !== '' && prevSet.reps != null ? esc(prevSet.reps) : '–'}` : '–'}</button>
+        <input type="number" inputmode="decimal" step="any" class="${set.auto ? 'is-auto' : ''}" placeholder="${prevSet ? esc(fmtW(prevSet.weight) === '–' ? '' : prevSet.weight) : (o.hints ? 'kg' : '')}" value="${esc(set.weight)}" aria-label="Carga em kg, série ${idx + 1}">
+        <input type="number" inputmode="numeric" step="1" placeholder="${prevSet && prevSet.reps !== '' && prevSet.reps != null ? esc(prevSet.reps) : (o.hints ? 'reps' : '')}" value="${esc(set.reps)}" aria-label="Repetições, série ${idx + 1}">
+        ${rmCell}`;
+      const [wIn, rIn] = row.querySelectorAll('input');
+      clearOnFocus(wIn); clearOnFocus(rIn);
+      wIn.oninput = () => { set.weight = wIn.value; confirmSet(); saveDraft(); refresh(); };
+      rIn.oninput = () => { set.reps = rIn.value; confirmSet(); saveDraft(); refresh(); };
+      row.querySelector('.prev').onclick = () => {
+        if(!prevSet) return;
+        set.weight = prevSet.weight; set.reps = prevSet.reps; confirmSet();
+        wIn.value = set.weight; rIn.value = set.reps;
+        saveDraft(); refresh();
+      };
+    }
+    const rm = row.querySelector('.rm');
+    if(rm) rm.onclick = () => { if(o.onRemove) o.onRemove(); };
+    if(isPR()) row.classList.add('is-pr');
+    return row;
+  }
+
+  const headHTML = (isTime) => `<div class="sets-head${isTime ? ' is-time' : ''}">${isTime ? '<span>Série</span><span>Anterior</span><span>Tempo (s)</span><span></span>' : '<span>Série</span><span>Anterior</span><span>kg</span><span>Reps</span><span></span>'}</div>`;
+
+  // exercício sozinho
+  const buildSingle = (ex) => {
+    const info = exInfo(ex), entry = info.entry;
+    const block = el('section', 'ex');
+    const ld = lastDoneText(ex.id);
+    const extra = [ld ? ld.text : '', info.isTime && ex.target > 0 ? `Meta: ${fmtSecs(ex.target)} por série` : ''].filter(Boolean);
     block.innerHTML = `<div class="ex-head"><h3 class="ex-name">${esc(ex.name)}</h3>
-      <span class="ex-best">${bestLoad ? `Melhor: ${fmtNum(bestLoad)} kg` : (series.length ? '' : 'Primeira vez')}</span></div>
-      ${(() => { const ld = lastDoneText(ex.id); return ld ? `<div class="ex-last">${esc(ld.text)}</div>` : ''; })()}
-      <div class="sets-head"><span>Série</span><span>Anterior</span><span>kg</span><span>Reps</span><span></span></div>`;
+      <span class="ex-best">${esc(bestText(info))}</span></div>
+      ${extra.length ? `<div class="ex-last">${esc(extra.join(' · '))}</div>` : ''}
+      ${headHTML(info.isTime)}`;
 
     const setsWrap = el('div', 'sets');
     block.appendChild(setsWrap);
-
-    function isPR(set){
-      const w = num(set.weight), r = num(set.reps);
-      if(!(w > 0) || !prBase || set.auto) return false;
-      return epley(w, r) > prBase + 0.01;
-    }
-
     function renderSets(animateLast){
       setsWrap.innerHTML = '';
       entry.sets.forEach((set, idx) => {
-        const prevSet = prevSets[idx] || prevSets[prevSets.length - 1] || null;
-        const row = el('div', 'set');
-        row._set = set;
-        row.innerHTML = `
-          <div class="idx"><span class="idx-n">${idx + 1}</span><span class="idx-star">${icon('star', 20)}</span></div>
-          <button type="button" class="prev"${prevSet ? '' : ' disabled'} aria-label="Usar os valores da última vez">${prevSet ? `${fmtW(prevSet.weight)}×${prevSet.reps !== '' && prevSet.reps != null ? esc(prevSet.reps) : '–'}` : '–'}</button>
-          <input type="number" inputmode="decimal" step="any" class="${set.auto ? 'is-auto' : ''}" placeholder="${prevSet ? esc(fmtW(prevSet.weight) === '–' ? '' : prevSet.weight) : ''}" value="${esc(set.weight)}" aria-label="Carga em kg, série ${idx + 1}">
-          <input type="number" inputmode="numeric" step="1" placeholder="${prevSet && prevSet.reps !== '' && prevSet.reps != null ? esc(prevSet.reps) : ''}" value="${esc(set.reps)}" aria-label="Repetições, série ${idx + 1}">
-          <button type="button" class="rm" aria-label="Remover série ${idx + 1}">${icon('close', 18)}</button>`;
-        const [wIn, rIn] = row.querySelectorAll('input');
-        clearOnFocus(wIn); clearOnFocus(rIn);
-        const refresh = () => {
-          const pr = isPR(set);
-          if(pr && !row.classList.contains('is-pr') && navigator.vibrate) navigator.vibrate(18);
-          row.classList.toggle('is-pr', pr);
-          updateProgress();
-        };
-        const confirmSet = () => { if(set.auto){ delete set.auto; wIn.classList.remove('is-auto'); } };
-        wIn.oninput = () => { set.weight = wIn.value; confirmSet(); saveDraft(); refresh(); };
-        rIn.oninput = () => { set.reps = rIn.value; confirmSet(); saveDraft(); refresh(); };
-        row.querySelector('.prev').onclick = () => {
-          if(!prevSet) return;
-          set.weight = prevSet.weight; set.reps = prevSet.reps; confirmSet();
-          wIn.value = set.weight; rIn.value = set.reps;
-          saveDraft(); refresh();
-        };
-        row.querySelector('.rm').onclick = () => {
+        const row = buildSetRow(ex, info, idx, { onRemove: () => {
           entry.sets.splice(idx, 1);
           if(entry.sets.length === 0) entry.sets.push(newSet(ex.id, 0, []));
           renderSets();
           saveDraft(); updateProgress();
-        };
-        if(isPR(set)) row.classList.add('is-pr');
+        } });
         setsWrap.appendChild(row);
         if(animateLast && idx === entry.sets.length - 1) enterAnim(row, 0);
       });
@@ -1294,8 +1468,71 @@ function renderLog(){
     actions.appendChild(restBtn);
     actions.appendChild(restEdit);
     block.appendChild(actions);
-    root.appendChild(block);
-  });
+    return block;
+  };
+
+  // bi-set / tri-set / série gigante: uma série de cada exercício, em ordem, e o descanso só depois da rodada
+  const buildGroup = (b) => {
+    const infos = b.exs.map(exInfo);
+    const lastEx = b.exs[b.exs.length - 1];
+    const block = el('section', 'ex grp');
+    block.innerHTML = `<div class="grp-head"><span class="grp-tag">${esc(groupLabel(b.exs.length))}</span>
+      <span class="grp-names">${b.exs.map(e => esc(e.name)).join(' + ')}</span></div>
+      <p class="grp-hint">Uma série de cada exercício, em ordem, sem descansar entre eles. O descanso vem depois da rodada.</p>`;
+    const sameMode = infos.every(i => i.isTime === infos[0].isTime);
+    if(sameMode) block.insertAdjacentHTML('beforeend', headHTML(infos[0].isTime));
+
+    const rounds = el('div', 'rounds');
+    block.appendChild(rounds);
+    function renderRounds(animateLast){
+      rounds.innerHTML = '';
+      const len = Math.max(...infos.map(i => i.entry.sets.length));
+      infos.forEach((inf, i) => { while(inf.entry.sets.length < len) inf.entry.sets.push(newSet(b.exs[i].id, inf.entry.sets.length, inf.entry.sets)); });
+      for(let r = 0; r < len; r++){
+        const rd = el('div', 'rnd');
+        rd.appendChild(el('div', 'rnd-h', `Rodada ${r + 1}`));
+        b.exs.forEach((ex, i) => {
+          const bt = r === 0 ? bestText(infos[i]) : '';
+          rd.appendChild(el('div', 'set-lbl', `<span class="set-lbl-n">${LETTERS[i] || i + 1}</span><span class="set-lbl-t">${esc(ex.name)}</span>${bt ? `<span class="set-lbl-b">${esc(bt)}</span>` : ''}`));
+          rd.appendChild(buildSetRow(ex, infos[i], r, {
+            letter: LETTERS[i] || String(i + 1), showRm: i === 0, rmLabel: `Remover rodada ${r + 1}`, hints: true,
+            onRemove: () => {
+              infos.forEach((inf, k) => { inf.entry.sets.splice(r, 1); if(inf.entry.sets.length === 0) inf.entry.sets.push(newSet(b.exs[k].id, 0, [])); });
+              renderRounds();
+              saveDraft(); updateProgress();
+            }
+          }));
+        });
+        rounds.appendChild(rd);
+        if(animateLast && r === len - 1) enterAnim(rd, 0);
+      }
+    }
+    renderRounds();
+
+    const addBtn = el('button', 'btn quiet grow', `${icon('plus', 18)}Nova rodada`);
+    addBtn.type = 'button';
+    addBtn.onclick = () => {
+      infos.forEach((inf, i) => inf.entry.sets.push(newSet(b.exs[i].id, inf.entry.sets.length, inf.entry.sets)));
+      renderRounds(true);
+      saveDraft(); updateProgress();
+      startRestTimer(restFor(lastEx));
+    };
+    const restBtn = el('button', 'btn quiet', '');
+    restBtn.type = 'button';
+    const paintRest = () => { restBtn.innerHTML = `${icon('timer', 18)}${esc(fmtElapsed(restFor(lastEx)))}`; restBtn.setAttribute('aria-label', `Iniciar descanso de ${fmtElapsed(restFor(lastEx))}`); };
+    paintRest();
+    restBtn.onclick = () => startRestTimer(restFor(lastEx));
+    const restEdit = el('button', 'btn quiet icon-only', icon('settings', 18));
+    restEdit.type = 'button';
+    restEdit.setAttribute('aria-label', 'Mudar o descanso da rodada');
+    restEdit.onclick = () => openRestSheet(lastEx, paintRest, `Descanso da rodada (${groupLabel(b.exs.length)})`);
+    const actions = el('div', 'ex-actions');
+    actions.appendChild(addBtn); actions.appendChild(restBtn); actions.appendChild(restEdit);
+    block.appendChild(actions);
+    return block;
+  };
+
+  dayBlocks(day).forEach(b => root.appendChild(b.group ? buildGroup(b) : buildSingle(b.exs[0])));
 
   nextRow = null; markNext();
   // ao reabrir um treino em andamento, leva até a série em que você parou
@@ -1325,6 +1562,7 @@ function saveLog(){
   if(cleanEntries.length === 0){ toast('Preencha ao menos uma série'); return; }
   const records = countNewRecords(cleanEntries); // antes de gravar, pra comparar com o histórico
   const session = { id: uid(), dayId: logState.dayId, date: new Date().toISOString(), entries: cleanEntries, plannedIds: plannedIdsFor(logState.dayId) };
+  const grp = groupsOfDay(logState.dayId); if(grp.length) session.groups = grp;
   if(logState.startedAt) session.durationSeconds = Math.round((Date.now() - logState.startedAt) / 1000);
   data.sessions.push(session);
   save();
@@ -1390,6 +1628,15 @@ function openWeightSheet(entry){
 }
 
 // ---------- HISTÓRICO ----------
+// linhas de exercícios de uma sessão salva (histórico e detalhe do dia)
+function sessionExLines(sess, day){
+  return sess.entries.map(entry => {
+    const ex = day ? day.exercises.find(e => e.id === entry.exerciseId) : null;
+    const gn = sessionGroupOf(sess, entry.exerciseId);
+    return `<div class="ex-line"><span class="ex-line-name">${esc(ex ? ex.name : '(exercício removido)')}${gn ? `<span class="grp-chip">${esc(groupLabel(gn))}</span>` : ''}</span>
+      <span class="pills">${entry.sets.map(s => `<span class="pill">${esc(setPillText(s))}</span>`).join('')}</span></div>`;
+  }).join('');
+}
 function renderHistory(){
   const root = $('#screen-history');
   root.innerHTML = '';
@@ -1430,11 +1677,7 @@ function renderHistory(){
       <span class="row-main"><span class="row-t">${esc(nm.main)}</span><span class="row-s meta">${metaParts.map(p => `<span>${esc(p)}</span>`).join('')}</span></span>
       <span class="sess-date"><span>${esc(fmtDayLong(sess.date))}</span>${icon('chevron', 18, 'chev')}</span>`;
 
-    const exLines = sess.entries.map(entry => {
-      const ex = day ? day.exercises.find(e => e.id === entry.exerciseId) : null;
-      return `<div class="ex-line"><span class="ex-line-name">${esc(ex ? ex.name : '(exercício removido)')}</span>
-        <span class="pills">${entry.sets.map(s => `<span class="pill">${esc(fmtW(s.weight))}×${esc(s.reps !== '' && s.reps != null ? s.reps : '–')}</span>`).join('')}</span></div>`;
-    }).join('');
+    const exLines = sessionExLines(sess, day);
 
     const body = el('div', 'sess-body');
     const missedTxt = sp && sp.missed.length ? `<div class="ex-missed">Ficaram de fora: ${sp.missed.map(id => esc(exerciseNameById(id))).join(', ')}</div>` : '';
@@ -1546,11 +1789,7 @@ function openDayDetail(dateObj, scheduledDay, sessions, isFuture, isToday){
     body = sessions.map(sess => {
       const day = dayById(sess.dayId);
       const nm = splitName(day ? day.name : '(treino removido)');
-      const lines = sess.entries.map(entry => {
-        const ex = day ? day.exercises.find(e => e.id === entry.exerciseId) : null;
-        return `<div class="ex-line"><span class="ex-line-name">${esc(ex ? ex.name : '(exercício removido)')}</span>
-          <span class="pills">${entry.sets.map(s => `<span class="pill">${esc(fmtW(s.weight))}×${esc(s.reps !== '' && s.reps != null ? s.reps : '–')}</span>`).join('')}</span></div>`;
-      }).join('');
+      const lines = sessionExLines(sess, day);
       const sp = sessionPlan(sess);
       const sub = [sess.durationSeconds ? fmtDurationText(sess.durationSeconds) : 'Treino feito', sp ? `${sp.done} de ${sp.planned} exercícios` : ''].filter(Boolean).join(' · ');
       const missedTxt = sp && sp.missed.length ? `<div class="ex-missed">Ficaram de fora: ${sp.missed.map(id => esc(exerciseNameById(id))).join(', ')}</div>` : '';
@@ -1658,6 +1897,8 @@ function renderConfig(){
     head.appendChild(delDayBtn);
     g.appendChild(head);
 
+    const gsize = {};
+    dayBlocks(day).forEach(b => b.exs.forEach(e => { gsize[e.id] = b.exs.length; }));
     day.exercises.forEach((ex, exIdx) => {
       const wrapEx = el('div', 'cfg-ex-wrap');
       const row = el('div', 'cfg-ex');
@@ -1678,7 +1919,11 @@ function renderConfig(){
       const mv = (dir) => {
         const j = exIdx + dir;
         if(j < 0 || j >= day.exercises.length) return;
-        const arr = day.exercises; [arr[exIdx], arr[j]] = [arr[j], arr[exIdx]];
+        // o desenho dos combinados fica nas posições: só os exercícios trocam de lugar
+        const arr = day.exercises, lx = !!arr[exIdx].link, lj = !!arr[j].link;
+        [arr[exIdx], arr[j]] = [arr[j], arr[exIdx]];
+        if(lx) arr[exIdx].link = true; else delete arr[exIdx].link;
+        if(lj) arr[j].link = true; else delete arr[j].link;
         save(); renderConfig();
         // anima o item que acabou de mudar de lugar
         const moved = document.querySelectorAll(`#screen-config [data-ex="${ex.id}"]`)[0];
@@ -1693,19 +1938,42 @@ function renderConfig(){
       const rm = el('button', 'icon-btn', icon('close', 18));
       rm.type = 'button';
       rm.setAttribute('aria-label', 'Remover exercício');
-      rm.onclick = () => { day.exercises = day.exercises.filter(e => e.id !== ex.id); save(); renderConfig(); };
+      rm.onclick = () => {
+        // se ele abria um combinado, o próximo vira o início (não pode colar no exercício de cima)
+        const nx = day.exercises[exIdx + 1];
+        if(nx && nx.link && !ex.link) nx.link = false;
+        day.exercises = day.exercises.filter(e => e.id !== ex.id); save(); renderConfig();
+      };
       row.appendChild(rm);
       wrapEx.appendChild(row);
+      if(gsize[ex.id] > 1) wrapEx.classList.add('in-grp');
       const ld = lastDoneText(ex.id);
       const lastRow = el('div', 'cfg-ex-last');
       lastRow.appendChild(el('span', 'cfg-last-txt', ld ? esc(ld.text) : 'Ainda não registrado'));
+      const chipsBox = el('div', 'cfg-chips');
+      const tb = el('button', 'rest-chip' + (ex.mode === 'time' ? ' on' : ''), `${icon('pulse', 14)}${ex.mode === 'time' ? 'Tempo' + (ex.target > 0 ? ' · ' + esc(fmtSecs(ex.target)) : '') : 'Carga e reps'}`);
+      tb.type = 'button';
+      tb.setAttribute('aria-label', `Tipo de ${ex.name}`);
+      tb.onclick = () => openTypeSheet(ex, () => renderConfig());
+      chipsBox.appendChild(tb);
       const rb = el('button', 'rest-chip', `${icon('timer', 14)}${ex.rest > 0 ? esc(fmtElapsed(ex.rest)) : 'padrão ' + esc(fmtElapsed(data.defaultRestSeconds || 90))}`);
       rb.type = 'button';
       rb.setAttribute('aria-label', `Descanso de ${ex.name}`);
       rb.onclick = () => openRestSheet(ex, () => renderConfig());
-      lastRow.appendChild(rb);
+      chipsBox.appendChild(rb);
+      lastRow.appendChild(chipsBox);
       wrapEx.appendChild(lastRow);
       g.appendChild(wrapEx);
+      // liga este exercício ao próximo: feitos em sequência, sem descanso entre eles
+      const nextEx = day.exercises[exIdx + 1];
+      if(nextEx){
+        const linked = !!nextEx.link, size = gsize[ex.id];
+        const lk = el('button', 'link-btn' + (linked ? ' on' : ''), `${icon('link', 16)}${linked ? `${esc(groupLabel(size))}: feitos juntos. Toque para separar` : 'Juntar com o próximo (bi-set)'}`);
+        lk.type = 'button';
+        lk.setAttribute('aria-label', linked ? `Separar ${ex.name} de ${nextEx.name}` : `Juntar ${ex.name} com ${nextEx.name} em bi-set`);
+        lk.onclick = () => { nextEx.link = !nextEx.link; save(); renderConfig(); };
+        g.appendChild(lk);
+      }
     });
 
     const addRow = el('div', 'cfg-add');
@@ -1986,7 +2254,7 @@ function duplicatePlan(src){
     schedule: [null,null,null,null,null,null,null], sequence: [], scheduleMode: src.scheduleMode, open: true };
   const map = {};
   planDays(src.id).forEach(d => {
-    const nd = { id: uid(), name: d.name, plate: d.plate, planId: p.id, exercises: d.exercises.map(e => ({ id: uid(), name: e.name })) };
+    const nd = { id: uid(), name: d.name, plate: d.plate, planId: p.id, exercises: d.exercises.map(e => { const c = { id: uid(), name: e.name }; if(e.rest > 0) c.rest = e.rest; if(e.mode) c.mode = e.mode; if(e.target > 0) c.target = e.target; if(e.link) c.link = true; return c; }) };
     map[d.id] = nd.id; data.days.push(nd);
   });
   p.schedule = src.schedule.map(id => id ? (map[id] || null) : null);
@@ -2127,9 +2395,16 @@ function planReport(p){
   const exs = [];
   let prs = 0;
   days.forEach(d => d.exercises.forEach(ex => {
-    const series = exerciseSeries(ex.id).filter(pt => pt.ms >= lo && pt.ms <= hi);
+    const inRange = exerciseSeries(ex.id).filter(pt => pt.ms >= lo && pt.ms <= hi);
+    if(!inRange.length) return;
+    prs += inRange.filter(pt => pt.pr).length;
+    const series = inRange.filter(pt => !pt.isTime), tseries = inRange.filter(pt => pt.isTime);
+    if(tseries.length){
+      const f = tseries[0].topSecs, b = tseries.reduce((m, pt) => Math.max(m, pt.topSecs), 0);
+      exs.push({ ex, day: d, n: tseries.length, isTime: true, first: f, best: b, last: tseries[tseries.length - 1].topSecs,
+        delta: f > 0 ? (b - f) / f * 100 : NaN, e1a: NaN, e1b: NaN });
+    }
     if(!series.length) return;
-    prs += series.filter(pt => pt.pr).length;
     const first = series[0], best = series.reduce((m, pt) => pt.topW > m.topW ? pt : m, series[0]);
     const e1a = series.find(pt => !isNaN(pt.e1rm)), e1b = series.reduce((m, pt) => !isNaN(pt.e1rm) && (!m || pt.e1rm > m.e1rm) ? pt : m, null);
     exs.push({ ex, day: d, n: series.length, first: first.topW, best: best.topW, last: series[series.length - 1].topW,
@@ -2191,15 +2466,15 @@ function renderPlansView(root){
 
     if(r.exs.length){
       const sec = el('section', 'sec');
-      sec.appendChild(el('h2', 'section-title', 'Evolução das cargas'));
-      sec.appendChild(el('p', 'section-desc', 'Primeira carga do período e a melhor carga alcançada em cada exercício.'));
+      sec.appendChild(el('h2', 'section-title', 'Evolução por exercício'));
+      sec.appendChild(el('p', 'section-desc', 'Primeira carga do período (ou o primeiro tempo, nos exercícios por tempo) e a melhor alcançada em cada exercício.'));
       const list = el('div', 'rows');
       r.exs.forEach(x => {
         const row = el('div', 'row plan-ex');
         const dTxt = isNaN(x.delta) ? '–' : `${x.delta > 0.05 ? '+' : x.delta < -0.05 ? '−' : ''}${Math.abs(Math.round(x.delta))}%`;
         const tone = x.delta > 0.05 ? 'up' : x.delta < -0.05 ? 'down' : 'flat';
         row.innerHTML = `<span class="row-main"><span class="row-t">${esc(x.ex.name)}</span>
-          <span class="row-s">${esc(fmtNum(x.first))} → ${esc(fmtNum(x.best))} kg · ${x.n} ${pluralize(x.n, 'treino', 'treinos')}${!isNaN(x.e1a) && !isNaN(x.e1b) && x.n > 1 ? ` · 1RM est. ${esc(fmtNum(x.e1a))} → ${esc(fmtNum(x.e1b))}` : ''}</span></span>
+          <span class="row-s">${x.isTime ? `${esc(fmtSecs(x.first))} → ${esc(fmtSecs(x.best))}` : `${esc(fmtNum(x.first))} → ${esc(fmtNum(x.best))} kg`} · ${x.n} ${pluralize(x.n, 'treino', 'treinos')}${!isNaN(x.e1a) && !isNaN(x.e1b) && x.n > 1 ? ` · 1RM est. ${esc(fmtNum(x.e1a))} → ${esc(fmtNum(x.e1b))}` : ''}</span></span>
           <span class="delta ${tone}">${esc(dTxt)}</span>`;
         list.appendChild(row);
       });
@@ -2255,12 +2530,19 @@ function allExercises(){
   return out;
 }
 
-// Um ponto por sessão em que o exercício foi feito com carga.
+// Um ponto por sessão em que o exercício foi feito com carga (ou por tempo, nos exercícios de isometria).
 function exerciseSeries(exId){
   const pts = [];
   data.sessions.forEach(sess => {
     const entry = sess.entries.find(e => e.exerciseId === exId);
     if(!entry) return;
+    // exercício por tempo: melhor série e tempo total da sessão
+    if(entry.sets.some(hasSecs)){
+      let topSecs = 0, totalSecs = 0;
+      entry.sets.forEach(s => { if(hasSecs(s)){ const t = num(s.secs); totalSecs += t; if(t > topSecs) topSecs = t; } });
+      pts.push({ ms: new Date(sess.date).getTime(), date: sess.date, sid: sess.id, isTime: true, topSecs, totalSecs, topW: NaN, topReps: NaN, e1rm: NaN, vol: 0, sets: entry.sets.length, bestSet: null, pr: false });
+      return;
+    }
     let topW = NaN, topReps = NaN, e1rm = NaN, vol = 0, bestSet = null;
     entry.sets.forEach(s => {
       const w = num(s.weight), r = num(s.reps);
@@ -2275,9 +2557,14 @@ function exerciseSeries(exId){
     pts.push({ ms: new Date(sess.date).getTime(), date: sess.date, sid: sess.id, topW, topReps, e1rm, vol, sets: entry.sets.length, bestSet, pr: false });
   });
   pts.sort((a, b) => a.ms - b.ms);
-  // recorde = novo melhor 1RM estimado; o primeiro registro é só o ponto de partida
-  let best = 0;
+  // recorde = novo melhor 1RM estimado (ou melhor tempo); o primeiro registro é só o ponto de partida
+  let best = 0, bestT = 0;
   pts.forEach(p => {
+    if(p.isTime){
+      if(bestT > 0 && p.topSecs > bestT) p.pr = true;
+      if(p.topSecs > bestT) bestT = p.topSecs;
+      return;
+    }
     if(isNaN(p.e1rm)) return;
     if(best > 0 && p.e1rm > best + 0.01) p.pr = true;
     if(p.e1rm > best) best = p.e1rm;
@@ -2297,9 +2584,13 @@ function prEvents(){
 function countNewRecords(entries){
   let n = 0;
   entries.forEach(entry => {
-    const base = exerciseSeries(entry.exerciseId).reduce((m, p) => isNaN(p.e1rm) ? m : Math.max(m, p.e1rm), 0);
+    const series = exerciseSeries(entry.exerciseId);
+    const base = series.reduce((m, p) => isNaN(p.e1rm) ? m : Math.max(m, p.e1rm), 0);
     const cur = entry.sets.reduce((m, s) => { const e = epley(num(s.weight), num(s.reps)); return isNaN(e) ? m : Math.max(m, e); }, 0);
-    if(base > 0 && cur > base + 0.01) n++;
+    if(base > 0 && cur > base + 0.01){ n++; return; }
+    const baseT = series.reduce((m, p) => p.isTime ? Math.max(m, p.topSecs) : m, 0);
+    const curT = entry.sets.reduce((m, s) => hasSecs(s) ? Math.max(m, num(s.secs)) : m, 0);
+    if(baseT > 0 && curT > baseT) n++;
   });
   return n;
 }
@@ -2368,7 +2659,7 @@ function buildInsights(){
     if(seen.has(p.exId)) return;
     seen.add(p.exId);
     out.push({ kind: 'pr', rank: 1, exId: p.exId, title: `Recorde em ${p.name}`,
-      text: `${fmtNum(p.bestSet.w)} kg × ${p.bestSet.r}. 1RM estimado de ${fmtNum(p.e1rm)} kg, ${daysAgoText(p.ms)}.` });
+      text: p.isTime ? `${fmtSecs(p.topSecs)} na melhor série, ${daysAgoText(p.ms)}.` : `${fmtNum(p.bestSet.w)} kg × ${p.bestSet.r}. 1RM estimado de ${fmtNum(p.e1rm)} kg, ${daysAgoText(p.ms)}.` });
   });
 
   // estagnação: 3 treinos seguidos sem bater o melhor 1RM
@@ -2522,7 +2813,7 @@ function renderChart(host, pts, o){
     const p = pts[i], cx = X(p.ms), cy = Y(p.y);
     guide.setAttribute('x1', cx); guide.setAttribute('x2', cx);
     sel.setAttribute('cx', cx); sel.setAttribute('cy', cy);
-    ro.innerHTML = `<span class="ro-val">${esc(fmtNum(p.y))}<small>${esc(o.unit)}</small></span>
+    ro.innerHTML = `<span class="ro-val">${esc(o.fmt ? o.fmt(p.y) : fmtNum(p.y))}${o.unit ? `<small>${esc(o.unit)}</small>` : ''}</span>
       <span class="ro-meta"><span>${esc(fmtDayLong(p.date))}</span>${p.sub ? `<span>${esc(p.sub)}</span>` : ''}${p.pr ? `<span class="ro-pr">${icon('star', 14)}Recorde</span>` : ''}</span>`;
   }
   select(pts.length - 1);
@@ -2794,10 +3085,26 @@ function renderLifts(root){
   };
   if(!METRICS[ui.metric]) ui.metric = 'load';
 
+  const TMETRICS = {
+    best:  { key: 'topSecs',   label: 'melhor série' },
+    total: { key: 'totalSecs', label: 'tempo total' }
+  };
+  if(!TMETRICS[ui.tmetric]) ui.tmetric = 'best';
+
   function renderDetail(animate){
     const it = items.find(x => x.ex.id === ui.exId) || items[0];
+    const tm = it.ex.mode === 'time';
     const from = ui.period ? periodStart(ui.period) : 0;
-    const pts = it.series.filter(p => p.ms >= from);
+    const pts = it.series.filter(p => !!p.isTime === tm && p.ms >= from);
+    // o seletor de métrica muda conforme o tipo do exercício (carga ou tempo)
+    const kind = tm ? 'time' : 'load';
+    if(metricBox.dataset.kind !== kind){
+      metricBox.dataset.kind = kind;
+      metricBox.innerHTML = '';
+      metricBox.appendChild(tm
+        ? segmented([['best', 'Melhor série'], ['total', 'Tempo total']], ui.tmetric, v => { ui.tmetric = v; saveUI(); renderDetail(true); }, 'Métrica do gráfico')
+        : segmented([['load', 'Carga'], ['e1rm', '1RM est.'], ['volume', 'Volume']], ui.metric, v => { ui.metric = v; saveUI(); renderDetail(true); }, 'Métrica do gráfico'));
+    }
     const M = METRICS[ui.metric];
     detail.innerHTML = '';
     detail.style.setProperty('--p', plateColor(it.day));
@@ -2805,7 +3112,43 @@ function renderLifts(root){
     const nm = splitName(it.day.name);
     detail.appendChild(el('div', 'detail-head', `<h3>${esc(it.ex.name)}</h3><span><i style="--p:${plateColor(it.day)}"></i>${esc(nm.main)}</span>`));
 
-    const target = nextTarget(it.series);
+    if(tm){
+      const TM = TMETRICS[ui.tmetric];
+      const tpts = pts.filter(p => p[TM.key] > 0).map(p => ({
+        ms: p.ms, date: p.date, y: p[TM.key], pr: TM.key === 'topSecs' && p.pr,
+        sub: ui.tmetric === 'best' ? `${p.sets} ${pluralize(p.sets, 'série', 'séries')}` : `${p.sets} ${pluralize(p.sets, 'série', 'séries')}, melhor ${fmtSecs(p.topSecs)}`
+      }));
+      if(tpts.length === 0){
+        detail.appendChild(el('p', 'hint', 'Nenhum treino deste exercício no período. Escolha um período maior.'));
+      } else {
+        const host = el('div', 'chart');
+        detail.appendChild(host);
+        const first = tpts[0], last = tpts[tpts.length - 1];
+        renderChart(host, tpts, { unit: '', fmt: fmtSecs, animate, aria: `Gráfico de ${TM.label} de ${it.ex.name}: de ${fmtSecs(first.y)} para ${fmtSecs(last.y)} em ${tpts.length} ${pluralize(tpts.length, 'treino', 'treinos')}.` });
+        if(tpts.length === 1) detail.appendChild(el('p', 'hint', 'Só há um registro neste período. Faça este exercício de novo para ver a linha.'));
+        const bestS = pts.reduce((m, p) => Math.max(m, p.topSecs), 0);
+        const lastTot = pts[pts.length - 1].totalSecs;
+        const delta = tpts.length > 1 ? Math.round(last.y - first.y) : null;
+        const deltaTxt = delta === null ? '–' : `${delta > 0 ? '+' : delta < 0 ? '−' : ''}${fmtSecs(Math.abs(delta))}`;
+        detail.appendChild(el('div', 'stat-strip', `
+          <div><span class="s-v">${esc(fmtSecs(bestS))}</span><span class="s-l">melhor série</span></div>
+          <div><span class="s-v">${esc(fmtSecs(lastTot))}</span><span class="s-l">tempo total, último treino</span></div>
+          <div><span class="s-v ${delta > 0 ? 'up' : delta < 0 ? 'down' : ''}">${esc(deltaTxt)}</span><span class="s-l">variação no período</span></div>`));
+        const tgt = it.ex.target > 0 ? it.ex.target : 0;
+        if(tgt && bestS >= tgt){
+          detail.appendChild(el('div', 'target', `<span class="ins-ic">${icon('trend', 20)}</span>
+            <span class="row-main"><span class="row-t">Meta batida: ${esc(fmtSecs(tgt))}</span>
+            <span class="row-s">Sua melhor série foi ${esc(fmtSecs(bestS))}. Vale subir a meta para ${esc(fmtSecs(tgt + 10))} em Ajustes.</span></span>`));
+        } else if(tgt){
+          detail.appendChild(el('div', 'target', `<span class="ins-ic">${icon('trend', 20)}</span>
+            <span class="row-main"><span class="row-t">Meta: ${esc(fmtSecs(tgt))} por série</span>
+            <span class="row-s">Sua melhor série foi ${esc(fmtSecs(bestS))}. Faltam ${esc(fmtSecs(tgt - bestS))}.</span></span>`));
+        }
+      }
+      return;
+    }
+
+    const target = nextTarget(it.series.filter(p => !p.isTime));
     const cpts = pts.filter(p => !isNaN(p[M.key]) && p[M.key] > 0).map(p => ({
       ms: p.ms, date: p.date, y: p[M.key], pr: p.pr,
       sub: ui.metric === 'load' ? (p.topReps ? `${p.topReps} reps` : '')
@@ -2843,8 +3186,6 @@ function renderLifts(root){
   }
   progressRedraw = renderDetail;
 
-  const metricSeg = segmented([['load', 'Carga'], ['e1rm', '1RM est.'], ['volume', 'Volume']], ui.metric, v => { ui.metric = v; saveUI(); renderDetail(true); }, 'Métrica do gráfico');
-  metricBox.appendChild(metricSeg);
   periodBox.appendChild(segmented([[30, '30 dias'], [90, '3 meses'], [180, '6 meses'], [0, 'Tudo']], ui.period, v => { ui.period = v; saveUI(); renderSummary(); renderAdherence(); renderDetail(true); }, 'Período'));
   renderDetail(true);
   requestAnimationFrame(() => {
@@ -2854,6 +3195,11 @@ function renderLifts(root){
 
   // --- recordes pessoais ---
   const recs = items.map(it => {
+    if(it.ex.mode === 'time'){
+      let bt = null;
+      it.series.forEach(p => { if(p.isTime && (!bt || p.topSecs > bt.topSecs)) bt = p; });
+      return bt ? { it, p: bt, time: true } : null;
+    }
     let best = null;
     it.series.forEach(p => { if(!isNaN(p.e1rm) && (!best || p.e1rm > best.e1rm)) best = p; });
     return best ? { it, p: best } : null;
@@ -2861,19 +3207,19 @@ function renderLifts(root){
   if(recs.length){
     const recSec = el('section', 'sec');
     recSec.appendChild(el('h2', 'section-title', 'Recordes pessoais'));
-    recSec.appendChild(el('p', 'section-desc', 'A melhor série de cada exercício, pelo 1RM estimado.'));
+    recSec.appendChild(el('p', 'section-desc', 'A melhor série de cada exercício, pelo 1RM estimado (ou pelo maior tempo, nos exercícios por tempo).'));
     const list = el('div', 'rows');
     recSec.appendChild(list);
     let showAll = false;
     const drawRecs = () => {
       list.innerHTML = '';
-      recs.slice(0, showAll ? recs.length : 5).forEach(({ it, p }) => {
+      recs.slice(0, showAll ? recs.length : 5).forEach(({ it, p, time }) => {
         const b = el('button', 'row rec');
         b.type = 'button';
         b.style.setProperty('--p', plateColor(it.day));
         b.innerHTML = `<span class="rec-dot"></span>
-          <span class="row-main"><span class="row-t">${esc(it.ex.name)}</span><span class="row-s">${esc(fmtNum(p.bestSet.w))} kg × ${p.bestSet.r}, ${esc(fmtDayShort(p.date))}</span></span>
-          <span class="since"><span class="n">${esc(fmtNum(p.e1rm))}</span><span class="u">kg 1RM</span></span>`;
+          <span class="row-main"><span class="row-t">${esc(it.ex.name)}</span><span class="row-s">${time ? `melhor série, ${esc(fmtDayShort(p.date))}` : `${esc(fmtNum(p.bestSet.w))} kg × ${p.bestSet.r}, ${esc(fmtDayShort(p.date))}`}</span></span>
+          <span class="since"><span class="n">${esc(time ? fmtSecs(p.topSecs) : fmtNum(p.e1rm))}</span><span class="u">${time ? 'tempo' : 'kg 1RM'}</span></span>`;
         b.onclick = () => selectExercise(it.ex.id, true);
         list.appendChild(b);
       });
@@ -3427,7 +3773,7 @@ function updateCardioLive(force){
   if(cardio.mode === 'treadmill') $$('cvSpeed').textContent = cardio.speed.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
-const APP_VERSION = '6.6.0';
+const APP_VERSION = '6.7.0';
 
 // ---------- ATUALIZAÇÃO AUTOMÁTICA ----------
 function canReloadNow(){ return !logState && !$('#modalBg').classList.contains('show'); }

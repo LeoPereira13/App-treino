@@ -602,3 +602,66 @@ body.has-rest .jump-now{ bottom:calc(var(--tabbar-h) + env(safe-area-inset-botto
 
 .ex-actions .btn{ white-space:nowrap; }
 .ex-actions .btn.quiet.grow{ flex:1 1 auto; }
+
+
+/* ---- exercícios por tempo ---- */
+.sets-head.is-time,.set.is-time{ grid-template-columns:30px 1fr 2.2fr 36px; }
+.tcell{ display:flex; gap:6px; min-width:0; }
+.tcell input{ flex:1 1 auto; }
+.tcell input[readonly]{ color:var(--p); }
+.t-go{
+  flex:none; width:48px; height:48px; border:0; border-radius:12px; display:grid; place-items:center;
+  background:var(--p); color:#0E151C; transition:transform .15s var(--ease), background-color .2s;
+}
+.t-go:active{ transform:scale(.94); }
+.t-go.on{ background:var(--danger); color:#fff; }
+.set.running input{ border-color:var(--p); }
+.set.hit input{ border-color:var(--ok); color:var(--ok); }
+.rest-step b.dim{ font-size:26px; color:var(--dim); }
+.rest-chip.on{ color:var(--text); border-color:var(--p, var(--line-2)); }
+.cfg-chips{ display:flex; gap:6px; flex:none; flex-wrap:wrap; justify-content:flex-end; }
+
+/* ---- combinados: bi-set, tri-set, série gigante ---- */
+.ex.grp{ position:relative; padding-left:14px; }
+.ex.grp::before{ content:''; position:absolute; left:0; top:6px; bottom:22px; width:4px; border-radius:2px; background:var(--p); opacity:.85; }
+.grp-head{ display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; margin-bottom:6px; }
+.grp-tag{
+  display:inline-flex; align-items:center; padding:3px 10px; border-radius:99px;
+  background:var(--p); color:#0E151C; font:700 12px/1.4 var(--font); letter-spacing:.08em; text-transform:uppercase;
+}
+.grp-names{ font:700 22px/1.1 var(--display); }
+.grp-hint{ margin:0 0 12px; font-size:12.5px; color:var(--dim); }
+.ex.grp.has-next .grp-tag::after{
+  content:'agora'; margin-left:8px; padding-left:8px; border-left:1.5px solid rgba(14,21,28,.35);
+  font:700 11px/1.4 var(--font); letter-spacing:.08em; text-transform:uppercase;
+}
+.rnd{ padding:6px 0 4px; }
+.rnd + .rnd{ border-top:1px solid var(--line); margin-top:6px; padding-top:12px; }
+.rnd-h{ margin-bottom:6px; font:600 11px var(--font); letter-spacing:.1em; text-transform:uppercase; color:var(--faint); }
+.set-lbl{ display:flex; align-items:baseline; gap:8px; margin:2px 0 6px; }
+.set-lbl-n{
+  flex:none; display:inline-grid; place-items:center; width:22px; height:22px; border-radius:7px;
+  background:var(--surface-2); color:var(--p); font:700 13px/1 var(--display);
+}
+.set-lbl-t{ flex:1; min-width:0; font-weight:700; font-size:15px; }
+.set-lbl-b{ flex:none; font-size:12px; color:var(--dim); }
+.grp-chip{
+  margin-left:8px; padding:2px 8px; border-radius:99px; vertical-align:middle;
+  background:var(--surface-2); color:var(--dim); font:600 11px/1.5 var(--font); letter-spacing:.04em;
+}
+
+/* ---- ajustes: juntar exercícios ---- */
+.cfg-ex-wrap.in-grp{ position:relative; margin-left:10px; }
+.cfg-ex-wrap.in-grp::before{ content:''; position:absolute; left:-10px; top:2px; bottom:2px; width:3px; border-radius:2px; background:var(--p); opacity:.8; }
+.link-btn{
+  display:flex; align-items:center; justify-content:center; gap:6px; width:100%; margin:-2px 0 8px; padding:6px 10px; border-radius:10px;
+  border:1px dashed var(--line-2); background:transparent; color:var(--faint); font:600 12px var(--font);
+}
+.link-btn.on{ border-style:solid; border-color:var(--p); color:var(--text); background:color-mix(in srgb, var(--p) 14%, transparent); }
+
+/* ajustes de encaixe */
+.cfg-ex-last{ flex-wrap:wrap; row-gap:6px; }
+.cfg-last-txt{ flex:1 1 100%; }
+.cfg-chips{ justify-content:flex-start; }
+.ex.grp .ex-actions .btn{ padding-inline:14px; min-width:0; }
+.ex.grp .ex-actions .btn.icon-only{ padding:0; }
