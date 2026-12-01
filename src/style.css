@@ -680,3 +680,14 @@ body.has-rest .jump-now{ bottom:calc(var(--tabbar-h) + env(safe-area-inset-botto
 .step-c .btn{ width:44px; height:40px; padding:0; justify-content:center; }
 #tcSteps .seg{ margin-bottom:6px; }
 #tcText{ margin:12px 0 6px; }
+
+/* ---- faixa de repetições ---- */
+.range-tip{ grid-column:1 / -1; padding:2px 4px 0; font-size:12.5px; font-weight:600; }
+.range-tip[hidden]{ display:none; }
+.set.r-high .range-tip{ color:var(--ok); }
+.set.r-low .range-tip{ color:var(--warn); }
+.set.r-high input:nth-of-type(2){ border-color:color-mix(in srgb, var(--ok) 70%, transparent); }
+.set.r-low input:nth-of-type(2){ border-color:color-mix(in srgb, var(--warn) 70%, transparent); }
+.insight.rup .ins-ic{ background:color-mix(in srgb, var(--ok) 16%, transparent); color:var(--ok); }
+.insight.rdown .ins-ic{ background:color-mix(in srgb, var(--warn) 16%, transparent); color:var(--warn); }
+#rgBox{ margin-top:4px; }

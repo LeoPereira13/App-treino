@@ -1,7 +1,7 @@
 // Service worker do app de treino.
 // Páginas: rede primeiro (sempre a versão mais nova quando há internet), cache como reserva offline.
 // Ícones e manifesto: cache primeiro.
-const VERSION = '6.8.0';
+const VERSION = '6.9.0';
 const CACHE = 'treino-cache-' + VERSION;
 const PAGE_KEY = new URL('./index.html', self.registration.scope).href;
 const ASSETS = ['./index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
